@@ -1,0 +1,4 @@
+# The webhook needs a role binding for the "extension-apiserver-authentication-reader" role.
+# The respective role is in the kube-system namespace.
+additionalNamespaces:
+  - kube-system
