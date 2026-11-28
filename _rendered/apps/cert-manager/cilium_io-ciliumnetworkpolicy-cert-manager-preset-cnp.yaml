@@ -62,3 +62,14 @@ spec:
           http:
           - method: GET
             path: ^/.well-known/acme-challenge/.*
+    - 
+      toFQDNs:
+      - matchName: netcup.firstns.cc
+      - matchName: netcup.secondns.at
+      - matchName: netcup.thirdns.de
+      - matchName: netcup.fourthns.systems
+      - matchName: netcup.fifthns.com
+      toPorts:
+      - ports:
+        - port: "53"
+          protocol: ANY
