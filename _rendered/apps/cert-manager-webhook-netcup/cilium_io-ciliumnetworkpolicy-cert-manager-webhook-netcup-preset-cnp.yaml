@@ -1,0 +1,34 @@
+# Source: cert-manager-netcup/charts/networkpolicy/templates/networkpolicy-preset.yaml
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  
+  name: cert-manager-webhook-netcup-preset-cnp
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+        - host
+        - remote-node
+  egress:
+    - toEntities:
+        - kube-apiserver
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - 
+      toFQDNs:
+      - matchName: api.netcup.com
+      toPorts:
+      - ports:
+        - port: "443"
+          protocol: TCP

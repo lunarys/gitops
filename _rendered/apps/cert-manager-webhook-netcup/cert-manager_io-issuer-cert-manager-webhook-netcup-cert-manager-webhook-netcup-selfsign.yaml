@@ -1,0 +1,15 @@
+# Source: cert-manager-netcup/charts/cert-manager-webhook-netcup/templates/pki.yaml
+# Create a selfsigned Issuer, in order to create a root CA certificate for
+# signing webhook serving certificates
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: cert-manager-webhook-netcup-selfsign
+  namespace: "cert-manager-webhook-netcup"
+  labels:
+    app: cert-manager-webhook-netcup
+    chart: cert-manager-webhook-netcup-1.1.6
+    release: cert-manager-webhook-netcup
+    heritage: Helm
+spec:
+  selfSigned: {}

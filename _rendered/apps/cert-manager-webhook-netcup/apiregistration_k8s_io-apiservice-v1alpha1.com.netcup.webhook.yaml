@@ -1,0 +1,20 @@
+# Source: cert-manager-netcup/charts/cert-manager-webhook-netcup/templates/apiservice.yaml
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: v1alpha1.com.netcup.webhook
+  labels:
+    app: cert-manager-webhook-netcup
+    chart: cert-manager-webhook-netcup-1.1.6
+    release: cert-manager-webhook-netcup
+    heritage: Helm
+  annotations:
+    cert-manager.io/inject-ca-from: "cert-manager-webhook-netcup/cert-manager-webhook-netcup-webhook-tls"
+spec:
+  group: com.netcup.webhook
+  groupPriorityMinimum: 1000
+  versionPriority: 15
+  service:
+    name: cert-manager-webhook-netcup
+    namespace: cert-manager-webhook-netcup
+  version: v1alpha1
