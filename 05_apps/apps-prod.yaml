@@ -12,6 +12,7 @@ enabled:
   - adguard-sync
 
   - cert-manager
+  - cert-manager-webhook-netcup
   #- kyverno
   #- policy-reporter
   - crowdsec
