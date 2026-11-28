@@ -1,0 +1,24 @@
+externalsecrets:
+  secrets:
+    netcup-secret:
+      fields:
+        api-key:
+          storeRefName: bitwarden-login
+          remoteProperty: password
+
+networkpolicy:
+  preset:
+    namespaceIsolation: false # nothing else in the namespace that needs to be accessed
+    ingress:
+      fromIngressController: false
+      fromKubeApi: true
+      #fromNamespace: cert-manager  # not needed? comes through k8s api server?
+    egress:
+      toKubeApi: true
+      rules:
+        - toFQDNs:
+            - matchName: "api.netcup.com"
+          toPorts:
+            - ports:
+                - port: "443"
+                  protocol: TCP

@@ -1,0 +1,4 @@
+externalsecrets:
+  secrets:
+    netcup-secret:
+      commonRemoteKey: "bac55957-10a8-4bfe-a2ce-b51000d8f948"
