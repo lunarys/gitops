@@ -1,0 +1,72 @@
+# Source: cert-manager-netcup/charts/cert-manager-webhook-netcup/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cert-manager-webhook-netcup
+  namespace: "cert-manager-webhook-netcup"
+  labels:
+    app: cert-manager-webhook-netcup
+    chart: cert-manager-webhook-netcup-1.1.6
+    release: cert-manager-webhook-netcup
+    heritage: Helm
+spec:
+  replicas: 
+  selector:
+    matchLabels:
+      app: cert-manager-webhook-netcup
+      release: cert-manager-webhook-netcup
+  template:
+    metadata:
+      labels:
+        app: cert-manager-webhook-netcup
+        release: cert-manager-webhook-netcup
+    spec:
+      serviceAccountName: cert-manager-webhook-netcup
+      securityContext:
+        fsGroup: 10002
+        runAsGroup: 10001
+        runAsUser: 10001
+      containers:
+        - name: cert-manager-webhook-netcup
+          image: ghcr.io/aellwein/cert-manager-webhook-netcup@sha256:c7e6c81a7fecf54886eb194a475739107760b2c230f4215d7eb46a86a7d8f33c
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - --tls-cert-file=/tls/tls.crt
+            - --tls-private-key-file=/tls/tls.key
+            - --secure-port=8443
+          env:
+            - name: GROUP_NAME
+              value: "com.netcup.webhook"
+          ports:
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              scheme: HTTPS
+              path: /healthz
+              port: https
+          readinessProbe:
+            httpGet:
+              scheme: HTTPS
+              path: /healthz
+              port: https
+          volumeMounts:
+            - name: certs
+              mountPath: /tls
+              readOnly: true
+          resources:
+            {}
+      volumes:
+        - name: certs
+          secret:
+            secretName: cert-manager-webhook-netcup-webhook-tls

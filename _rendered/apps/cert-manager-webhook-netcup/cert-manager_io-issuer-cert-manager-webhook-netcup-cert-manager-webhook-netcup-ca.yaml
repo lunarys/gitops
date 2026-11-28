@@ -1,0 +1,15 @@
+# Source: cert-manager-netcup/charts/cert-manager-webhook-netcup/templates/pki.yaml
+# Create an Issuer that uses the above generated CA certificate to issue certs
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: cert-manager-webhook-netcup-ca
+  namespace: "cert-manager-webhook-netcup"
+  labels:
+    app: cert-manager-webhook-netcup
+    chart: cert-manager-webhook-netcup-1.1.6
+    release: cert-manager-webhook-netcup
+    heritage: Helm
+spec:
+  ca:
+    secretName: cert-manager-webhook-netcup-ca

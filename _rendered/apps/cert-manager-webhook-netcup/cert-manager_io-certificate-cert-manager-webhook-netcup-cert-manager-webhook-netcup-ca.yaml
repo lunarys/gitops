@@ -1,0 +1,19 @@
+# Source: cert-manager-netcup/charts/cert-manager-webhook-netcup/templates/pki.yaml
+# Generate a CA Certificate used to sign certificates for the webhook
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cert-manager-webhook-netcup-ca
+  namespace: "cert-manager-webhook-netcup"
+  labels:
+    app: cert-manager-webhook-netcup
+    chart: cert-manager-webhook-netcup-1.1.6
+    release: cert-manager-webhook-netcup
+    heritage: Helm
+spec:
+  secretName: cert-manager-webhook-netcup-ca
+  duration: 43800h # 5y
+  issuerRef:
+    name: cert-manager-webhook-netcup-selfsign
+  commonName: "ca.cert-manager-webhook-netcup.cert-manager"
+  isCA: true
