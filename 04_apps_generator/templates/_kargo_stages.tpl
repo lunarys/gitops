@@ -164,11 +164,18 @@ spec:
                   # _argo_application.tpl from the same helper), not
                   # necessarily mainRepo.
                   - repoURL: {{ include "apps-generator.renderedRepo" $root }}
-                    # Unset: Kargo's health check requires an exact match, and
-                    # any other app's render onto a shared stage branch broke
-                    # it (akuity/kargo#3910). Every app has its own branch now,
-                    # so this can come back -- a separate, tested change.
-                    #desiredRevision: "${{ "{{" }} outputs['render'].commit {{ "}}" }}"
+                    # The commit this promotion left the app's branch at: the
+                    # merge commit when a PR was merged, otherwise git-commit's
+                    # HEAD (a new direct commit, or the unchanged head when the
+                    # render matched). The task's compose-output publishes it
+                    # under this step's `render` alias.
+                    #
+                    # Kargo's health check requires an exact match, which a
+                    # shared stage branch broke whenever another app rendered
+                    # in between (akuity/kargo#3910). Each app's branch is now
+                    # written by its own Stages only, so the head cannot move
+                    # under it.
+                    desiredRevision: "${{ "{{" }} outputs['render'].commit {{ "}}" }}"
         {{- end }}
   {{- with dig "kargo" "verification" (dict) $app.settings }}
   # Opt in per app -- see defaultSettings.kargo.verification in values.yaml.
