@@ -4,7 +4,7 @@ teamspeak:
 
   image:
     name: docker.io/teamspeak
-    tag: 3.13.8
+    tag: 3.13.9
 
   service:
     port: 9987
