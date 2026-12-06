@@ -19,6 +19,17 @@ ${{ "{{" }} {{ . }} {{ "}}" }}
 
 
 {{- /*
+  A meta branch in renderedRepo: <env>/<meta segment>/<application name>,
+  named after the Application that reconciles it -- the same string
+  03_meta/01_app_of_apps and 03_meta/03_apps_kargo build for its
+  targetRevision. Takes (dict "root" $ "env" <env> "name" <application name>).
+*/ -}}
+{{- define "apps-kargo.metaBranch" -}}
+{{ .env }}/{{ .root.Values.renderedBranchSegments.meta }}/{{ .name }}
+{{- end -}}
+
+
+{{- /*
   The Stages differ in: name, shard, which values file the generator is
   rendered with, which directory the output lands in, and which branch it
   targets -- now doubled, because each Stage runs TWO render passes (the
@@ -72,10 +83,10 @@ ${{ "{{" }} {{ . }} {{ "}}" }}
 */ -}}
 {{- $contentRepo := ternary "./src-content" "./src" (ne $repo $mainRepo) -}}
 {{- /*
-  .repo wins unconditionally over renderedRepo's override, so a private
-  Stage's output can't land on mainRepo's scratch-test repo.
+  Public and private Stages alike write to renderedRepo: .repo only says where
+  the CONTENT comes from, never where the render lands.
 */ -}}
-{{- $renderedRepo := .repo | default ($root.Values.renderedRepo | default $mainRepo) -}}
+{{- $renderedRepo := $root.Values.renderedRepo | default $mainRepo -}}
 {{- $generator := $root.Values.generatorRoot | trimSuffix "/" -}}
 {{- $alias := include "kargo.expr" "ctx.targetFreight.alias" -}}
 {{- $freight := include "kargo.expr" "ctx.targetFreight.name" -}}
@@ -126,10 +137,11 @@ ${{ "{{" }} {{ . }} {{ "}}" }}
 */ -}}
 {{- $rollbackLine := include "kargo.expr" `ctx.meta.promotion.rollback ? "This is a rollback." : ""` -}}
 {{- /*
-  One fixed branch per Stage. See the comment on git-push below for why it is
-  fixed rather than generated, and why force-pushing it is safe.
+  One fixed branch per Stage, derived from its target branch. See the comment
+  on git-push below for why it is fixed rather than generated, and why
+  force-pushing it is safe.
 */ -}}
-{{- $branch := printf "%s%s" $root.Values.promotionBranchPrefix .name -}}
+{{- $branch := printf "%s%s" $root.Values.promotionBranchPrefix .targetBranch -}}
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
 metadata:
@@ -248,8 +260,9 @@ spec:
             {{- /*
               mainRepo/renderedRepo: redundant for public passes (same
               values gitops-values.yaml already supplies); for a private
-              pass this is what points every per-app object at
-              gitops-private instead.
+              pass mainRepo is what points every per-app Warehouse and
+              source clone at gitops-private instead. renderedRepo is the
+              same for both.
             */}}
             setValues:
               - key: appsDir

@@ -5,17 +5,18 @@ The Kargo flow that renders the generator's output onto the stage branches.
   invokes, shared by all of them
 - the git credential every promotion clones and pushes with
 - Warehouse `sources` -- watches what the generator reads
-- Stage `argo-resources-test` -> `stage/test:_rendered/{argo-resources,bootstrap-argo-resources}/`
-- Stage `argo-resources-prod` -> `stage/prod:_rendered/{argo-resources,bootstrap-argo-resources}/`
-- Stage `kargo-resources`     -> `stage/prod:_rendered/{kargo-resources,bootstrap-kargo-resources}/`
+- Stage `argo-resources-test` -> `test/meta/app-of-apps:_rendered/{argo-resources,bootstrap-argo-resources}/`
+- Stage `argo-resources-prod` -> `prod/meta/app-of-apps:_rendered/{argo-resources,bootstrap-argo-resources}/`
+- Stage `kargo-resources`     -> `prod/meta/apps-kargo:_rendered/{kargo-resources,bootstrap-kargo-resources}/`
 - `sources-private` -- separate Warehouse for `gitops-private`, independent
   Freight lineage from `sources`
-- Stage `argo-resources-private-test` -> `gitops-private`'s own
-  `stage/test:_rendered/argo-resources/`
-- Stage `argo-resources-private-prod` -> `gitops-private`'s own
-  `stage/prod:_rendered/argo-resources/`
-- Stage `kargo-resources-private` -> `gitops-private`'s own
-  `stage/prod:_rendered/kargo-resources/`
+- Stage `argo-resources-private-test` -> `test/meta/app-of-apps-private:_rendered/argo-resources/`
+- Stage `argo-resources-private-prod` -> `prod/meta/app-of-apps-private:_rendered/argo-resources/`
+- Stage `kargo-resources-private`     -> `prod/meta/apps-kargo-private:_rendered/kargo-resources/`
+
+All branches are in `renderedRepo` (`gitops-rendered`, private); the private
+Stages read their content from `gitops-private` but write where the public ones
+do.
 
 Each Stage now runs TWO render passes -- the regular `05_apps` tree and
 `02_bootstrap`'s portable components (`cilium`, `argocd`, `traefik`; never

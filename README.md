@@ -32,7 +32,8 @@ a few components are bootstrapped in order:
 ## Core Components
 
 - **Orchestration** — [Kargo](https://kargo.io/) pre-renders every app and promotes the result
-from test to prod via pull requests on the `stage/<env>` branches;
+from test to prod via pull requests on per-app `<env>/app/<name>` branches in the private
+`gitops-rendered` repository;
 [ArgoCD](https://argo-cd.readthedocs.io/) syncs the rendered manifests into the cluster.
 - **Networking** — [Cilium](https://cilium.io/) as the CNI with eBPF-based network policies
 and L2 load balancing. [Traefik](https://traefik.io/) handles ingress — a separate internal

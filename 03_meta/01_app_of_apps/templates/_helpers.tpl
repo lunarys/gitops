@@ -1,8 +1,16 @@
 {{- /*
-  Where the rendered tree lands. Same helper, same reasoning, as
-  04_apps_generator's apps-generator.renderedRepo: defaults to mainRepo --
-  renderedRepo is set only to try the workflow against a scratch repo.
+  Where the rendered tree lands. Same helper as 04_apps_generator's
+  apps-generator.renderedRepo.
 */ -}}
 {{- define "app-of-apps.renderedRepo" -}}
 {{ .Values.renderedRepo | default .Values.mainRepo }}
+{{- end }}
+
+{{- /*
+  A meta branch in renderedRepo, named after the Application reading it:
+  <env>/<meta segment>/<name>. Must match 02_kargo_meta's apps-kargo.metaBranch,
+  which builds the branch the Stage writes. Takes (dict "root" $ "name" <name>).
+*/ -}}
+{{- define "app-of-apps.metaBranch" -}}
+{{ .root.Values.environment }}/{{ .root.Values.renderedBranchSegments.meta }}/{{ .name }}
 {{- end }}

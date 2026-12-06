@@ -1,4 +1,4 @@
 # Renders the per-cluster resources for TEST: Argo CD Application + AppProject.
-# Output goes to stage/test:_rendered/argo-resources/.
+# Output goes to test/meta/app-of-apps:_rendered/argo-resources/ in renderedRepo.
 mode: argo
 environment: test

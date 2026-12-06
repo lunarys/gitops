@@ -82,7 +82,7 @@ spec:
             - name: env
               value: {{ $env }}
             - name: targetBranch
-              value: {{ $root.Values.renderedBranchPrefix }}{{ $env }}
+              value: {{ include "apps-generator.appBranch" . }}
             # The exact values files this app has, in layering order, derived
             # from the directory at render time. The task cannot work this out
             # for itself: valuesFiles is a plain []string with no glob support,
@@ -118,7 +118,7 @@ spec:
             - name: outRoot
               value: {{ $root.Values.renderedRoot }}/{{ $root.Values.renderedAppsDir }}
             - name: promotionBranch
-              value: {{ $root.Values.promotionBranchPrefix }}{{ $app.name }}-{{ $env }}
+              value: {{ $root.Values.promotionBranchPrefix }}{{ include "apps-generator.appBranch" . }}
             # skipCrds is a RENDER decision now, not an Argo sync option.
             - name: includeCRDs
               value: {{ not (dig "skipCrds" true $app.settings) | quote }}
@@ -166,9 +166,9 @@ spec:
                   # necessarily mainRepo.
                   - repoURL: {{ include "apps-generator.renderedRepo" $root }}
                     # Unset: Kargo's health check requires an exact match, and
-                    # any other app's render onto the shared stage branch breaks
-                    # it (akuity/kargo#3910). Needs per-app branches or
-                    # updateTargetRevision to come back.
+                    # any other app's render onto a shared stage branch broke
+                    # it (akuity/kargo#3910). Every app has its own branch now,
+                    # so this can come back -- a separate, tested change.
                     #desiredRevision: "${{ "{{" }} outputs['render'].commit {{ "}}" }}"
         {{- end }}
   {{- with dig "kargo" "verification" (dict) $app.settings }}

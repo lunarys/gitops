@@ -1,4 +1,7 @@
 # Ref: https://github.com/argoproj/argo-helm/blob/main/charts/argo-cd/values.yaml
+global:
+  domain: <placeholder>
+
 argo-cd:
   crds:
     install: true

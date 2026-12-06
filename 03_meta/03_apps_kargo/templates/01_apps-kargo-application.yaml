@@ -35,13 +35,14 @@ spec:
     namespace: {{ .Values.kargo.generatorProject }}
     server: {{ .Values.argo.server }}
   sources:
+    # prod/<meta segment>/<name>: must match 02_kargo_meta's apps-kargo.metaBranch.
     - repoURL: {{ .Values.renderedRepo | default .Values.mainRepo }}
-      targetRevision: {{ .Values.renderedBranchPrefix }}prod
+      targetRevision: prod/{{ .Values.renderedBranchSegments.meta }}/{{ .Values.appsKargoName }}
       path: {{ .Values.renderedRoot }}/{{ .Values.renderedKargoDir }}
       directory:
         recurse: true
     - repoURL: {{ .Values.renderedRepo | default .Values.mainRepo }}
-      targetRevision: {{ .Values.renderedBranchPrefix }}prod
+      targetRevision: prod/{{ .Values.renderedBranchSegments.meta }}/{{ .Values.appsKargoName }}
       path: {{ .Values.renderedRoot }}/{{ .Values.renderedBootstrapKargoDir }}
       directory:
         recurse: true

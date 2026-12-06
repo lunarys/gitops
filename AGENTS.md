@@ -37,7 +37,8 @@ k8s/                             # Parent directory
 ```
 
 Flow: Kargo watches `05_apps` / `02_bootstrap`, the generator pre-renders each app to plain
-manifests onto the `stage/<env>` branches via a promotion pull request, and Argo CD syncs those
+manifests onto per-app `<env>/app/<name>` branches of the private `gitops-rendered` repository via a
+promotion pull request, and Argo CD syncs those
 rendered directories. Argo no longer renders Helm itself.
 
 This structure depends on the actual way repositories were checked out. This is the recommended way though.

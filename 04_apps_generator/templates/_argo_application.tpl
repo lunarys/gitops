@@ -1,5 +1,5 @@
 {{- /*
-  Exactly one source: a directory of plain manifests on a stage branch.
+  Exactly one source: a directory of plain manifests on the app's own branch.
   Nothing here varies with the app's chart or its version, so the
   Application resource stops changing when the app changes -- which is what
   removes the wrapper-before-app sync ordering problem.
@@ -21,7 +21,7 @@ spec:
     server: {{ .root.Values.argo.server }}
   source:
     repoURL: {{ include "apps-generator.renderedRepo" .root }}
-    targetRevision: {{ .root.Values.renderedBranchPrefix }}{{ .env }}
+    targetRevision: {{ include "apps-generator.appBranch" . }}
     path: {{ .root.Values.renderedRoot }}/{{ .root.Values.renderedAppsDir }}/{{ .app.name }}
     directory:
       recurse: true

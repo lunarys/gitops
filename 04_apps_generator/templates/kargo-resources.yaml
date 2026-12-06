@@ -2,10 +2,10 @@
   Control-plane resources: per app, a Namespace, Kargo Project, ProjectConfig,
   Warehouse, and one Stage per environment the app is enabled in.
 
-  Rendered ONCE, from the union of the two enabled lists, into
-  stage/prod/_kargo/. These live in the single Kargo control plane in the prod
+  Rendered ONCE, from the union of the two enabled lists, onto renderedRepo's
+  prod/meta/apps-kargo (or apps-kargo-private) branch. These live in the single Kargo control plane in the prod
   cluster -- they are part of that cluster's desired state, which is why they
-  share the prod stage branch rather than having one of their own.
+  are rendered onto a prod branch rather than one of their own.
 
   Rendering this per environment would emit each Warehouse twice with a
   conflicting Stage set, and a prod-only app would get no Warehouse at all from

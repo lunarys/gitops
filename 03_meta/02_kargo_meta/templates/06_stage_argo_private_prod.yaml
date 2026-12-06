@@ -10,7 +10,7 @@
       "warehouseName" "sources-private"
       "name" "argo-resources-private-prod"
       "shard" (index .Values.kargo.shards "prod")
-      "targetBranch" (printf "%sprod" .Values.renderedBranchPrefix)
+      "targetBranch" (include "apps-kargo.metaBranch" (dict "root" $ "env" "prod" "name" .Values.appOfAppsPrivateName))
       "passes" (list
         (dict
           "valuesFile" "values-argo-prod.yaml"

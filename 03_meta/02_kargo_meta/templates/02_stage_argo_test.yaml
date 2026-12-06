@@ -20,7 +20,7 @@
       "root" $
       "name" (printf "%s-test" .Values.renderedArgoDir)
       "shard" (index .Values.kargo.shards "test")
-      "targetBranch" (printf "%stest" .Values.renderedBranchPrefix)
+      "targetBranch" (include "apps-kargo.metaBranch" (dict "root" $ "env" "test" "name" .Values.appOfAppsName))
       "passes" (list
         (dict
           "valuesFile" "values-argo-test.yaml"

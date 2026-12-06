@@ -1,8 +1,7 @@
 {{- /*
   Reconciles gitops-private's per-app Kargo control-plane objects: per-app
   Namespace, Kargo Project, ProjectConfig, Warehouse, Stage(s). Rendered by
-  the kargo-resources-private Stage onto gitops-private's own
-  _rendered/kargo-resources/.
+  the kargo-resources-private Stage onto its own meta branch in renderedRepo.
 
   Prod-only, same reasoning as apps-kargo: Kargo runs prod-only. Plain
   single source -- no bootstrap-equivalent to merge with.
@@ -25,8 +24,9 @@ spec:
     namespace: {{ .Values.kargo.generatorProject }}
     server: {{ .Values.argo.server }}
   source:
-    repoURL: {{ .Values.privateRepo }}
-    targetRevision: {{ .Values.renderedBranchPrefix }}prod
+    # prod/<meta segment>/<name>: must match 02_kargo_meta's apps-kargo.metaBranch.
+    repoURL: {{ .Values.renderedRepo | default .Values.mainRepo }}
+    targetRevision: prod/{{ .Values.renderedBranchSegments.meta }}/{{ .Values.appsKargoPrivateName }}
     path: {{ .Values.renderedRoot }}/{{ .Values.renderedKargoDir }}
     directory:
       recurse: true

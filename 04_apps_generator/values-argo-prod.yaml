@@ -1,4 +1,4 @@
 # Renders the per-cluster resources for PROD: Argo CD Application + AppProject.
-# Output goes to stage/prod:_rendered/argo-resources/.
+# Output goes to prod/meta/app-of-apps:_rendered/argo-resources/ in renderedRepo.
 mode: argo
 environment: prod

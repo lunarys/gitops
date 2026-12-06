@@ -12,23 +12,20 @@
 # what render.sh and the promotion's copy step do. `helm template` then fails
 # outright with "error evaluating symlink".
 
-# -- The git repository holding both the authored sources and the rendered
-# manifests.
+# -- The git repository holding the authored public sources.
 mainRepo: https://github.com/lunarys/gitops.git
 
-# -- Optional override: where the RENDERED tree lands, if not mainRepo.
+# -- Where the RENDERED tree lands, for mainRepo's apps AND privateRepo's.
 #
-# Empty by default, meaning the rendered tree lives alongside the sources in
-# mainRepo, as it always has. Set this to try the Kargo workflow against a
-# scratch repo without touching the real one: the Warehouse still watches
-# mainRepo/appRoot for structural change and the promotion task still clones
-# its sources from mainRepo -- only the stage branch it commits/pushes/opens a
-# PR against, and the repoURL each app's Argo CD Application syncs from, move
-# to this repo instead.
+# A private repository holding nothing but machine-written output: rendered
+# manifests may carry values the public sources must not (hostnames from the
+# private overlay), so nothing rendered is ever written to a public repo. The
+# Warehouses still watch mainRepo / privateRepo and the promotions still clone
+# their sources from there -- only the branch a render is committed/pushed/PR'd
+# to, and the repoURL every Argo CD Application syncs from, live here.
 #
-# Ignored by the private Stages (see apps-kargo.stage): testing the private
-# flow writes to the real gitops-private repo, not a scratch one.
-renderedRepo: ""
+# Empty falls back to mainRepo (the pre-split layout); kept as a fallback only.
+renderedRepo: https://github.com/lunarys/gitops-rendered.git
 
 # -- Whether a promotion's argocd-update step runs after rendering,
 # committing, pushing and opening/waiting on its PR.
@@ -51,19 +48,31 @@ argoSyncEnabled: true
 # this same name before its Warehouse can discover anything.
 sourceBranch: main
 
-# -- Branch prefix the rendered manifests are committed to (stage/test, stage/prod).
-renderedBranchPrefix: stage/
+# -- Branches in renderedRepo: one per rendered unit, environment first.
+#
+#   <env>/<app>/<application name>    e.g. prod/app/jellyfin -- one app's render
+#   <env>/<meta>/<application name>   e.g. prod/meta/app-of-apps -- generator output,
+#                                     named after the Application reconciling it
+#
+# One branch per app rather than one shared stage branch: a shared branch makes
+# every app's promotion move every other app's revision (akuity/kargo#3910) and
+# piles all open promotion PRs onto one base. Environment first because the
+# cluster is the trust boundary -- `prod/**` is one pattern.
+#
+# There must never be a plain `<env>` branch: git cannot hold both `prod` and
+# `prod/...`. Paths inside a branch are unchanged (renderedRoot/...), so a
+# branch's content does not depend on which branch it is.
+renderedBranchSegments:
+  app: app
+  meta: meta
 
-# -- Branch prefix for the pull request a promotion opens against a stage
-# branch: <prefix><stage>, one fixed branch per Stage, force-pushed.
+# -- Branch prefix for the pull request a promotion opens: <prefix><target
+# branch>, e.g. kargo/promotion/prod/app/jellyfin. One fixed branch per Stage,
+# force-pushed, derived from the target so the two cannot be named apart.
 #
 # Kargo's own namespace for generated promotion branches, reused deliberately
 # and without colliding with it: a generated name is that of a Promotion, which
 # always carries a freight and a suffix beyond the Stage name.
-#
-# Repository-wide rather than 06's own, unlike appsDir: this names a branch
-# namespace in the shared repository rather than a path inside a chart, and the
-# per-app promotion task will push into the same namespace.
 promotionBranchPrefix: kargo/promotion/
 
 # -- Path of the app tree within mainRepo.
@@ -79,13 +88,10 @@ appRoot: 05_apps
 # copies the app tree into it.
 generatorRoot: 04_apps_generator
 
-# -- Root of the generated tree on a stage branch. Everything below it is
-# machine-written; anything beside it is not.
-#
-# The prefix is what makes the location unambiguous regardless of where the
-# stage branch is cut from: a branch descending from main carries the authored
-# tree too, so a bare `apps/` would sit alongside 05_apps with nothing marking
-# which is which.
+# -- Root of the generated tree on a rendered branch. Everything below it is
+# machine-written; anything beside it (README, .github/ from renderedRepo's
+# main, which Kargo cuts new branches from) is not -- and is kept out of what
+# Argo CD reads.
 #
 # Apps render to <renderedRoot>/<renderedAppsDir>/<application name> -- the
 # name, not the directory, consistent with the directory only ever feeding
@@ -128,15 +134,16 @@ appOfAppsName: app-of-apps
 # bootstrap-kargo-resources.
 appsKargoName: apps-kargo
 
-# -- Private companion repository, wired into the same Kargo pipeline as mainRepo. 
+# -- Private companion repository, wired into the same Kargo pipeline as mainRepo.
+# Authored sources only: its apps render into renderedRepo like mainRepo's.
 # privateRepoEnabled: false (or unset) renders none of the private resources.
 privateRepo: https://github.com/lunarys/gitops-private.git
 privateRepoEnabled: true
 
 # -- Names of the two Applications that reconcile gitops-private's rendered
-# output, in step with their public counterparts appOfAppsName / appsKargoName.
-# The Stages writing their directories keep the directory names
-# (argo-resources-private-<env>, kargo-resources-private).
+# output, in step with their public counterparts appOfAppsName / appsKargoName,
+# and so also of their meta branches in renderedRepo. The Stages writing them
+# keep the directory names (argo-resources-private-<env>, kargo-resources-private).
 #
 # app-of-apps-private is also the legacy (pre-Kargo) private wrapper's
 # Application name: enabling privateRepo replaces that Application in place.

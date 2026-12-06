@@ -30,6 +30,16 @@
 {{- end }}
 
 {{- /*
+  The app's branch in renderedRepo for one environment: <env>/<app segment>/<name>.
+  The one place this shape is built in this chart -- the Application reading
+  the branch and the Stage writing it both call this. Takes (dict "root" $
+  "app" <entry> "env" <env>).
+*/ -}}
+{{- define "apps-generator.appBranch" -}}
+{{ .env }}/{{ .root.Values.renderedBranchSegments.app }}/{{ .app.name }}
+{{- end }}
+
+{{- /*
   A per-environment bool under the app's `kargo` settings, for this environment.
 
   Accepts either shape, because an app overriding one in settings.yaml is likely
@@ -103,7 +113,7 @@
   naming an inner key, which reads as a template bug rather than a missing
   values file.
 */ -}}
-{{- range $key := list "mainRepo" "appRoot" "renderedBranchPrefix" "renderedRoot" "renderedAppsDir" "kargo" "argo" -}}
+{{- range $key := list "mainRepo" "appRoot" "renderedBranchSegments" "renderedRoot" "renderedAppsDir" "kargo" "argo" -}}
   {{- if not (index $.Values $key) -}}
     {{- fail (printf "values.%s is not set -- pass the repository-wide values file: helm template ... -f gitops-values.yaml -f values-<mode>.yaml" $key) -}}
   {{- end -}}

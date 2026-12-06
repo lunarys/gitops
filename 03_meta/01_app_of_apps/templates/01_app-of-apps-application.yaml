@@ -36,12 +36,12 @@ spec:
     server: {{ .Values.argo.server }}
   sources:
     - repoURL: {{ include "app-of-apps.renderedRepo" . }}
-      targetRevision: {{ .Values.renderedBranchPrefix }}{{ .Values.environment }}
+      targetRevision: {{ include "app-of-apps.metaBranch" (dict "root" $ "name" .Values.appOfAppsName) }}
       path: {{ .Values.renderedRoot }}/{{ .Values.renderedArgoDir }}
       directory:
         recurse: true
     - repoURL: {{ include "app-of-apps.renderedRepo" . }}
-      targetRevision: {{ .Values.renderedBranchPrefix }}{{ .Values.environment }}
+      targetRevision: {{ include "app-of-apps.metaBranch" (dict "root" $ "name" .Values.appOfAppsName) }}
       path: {{ .Values.renderedRoot }}/{{ .Values.renderedBootstrapArgoDir }}
       directory:
         recurse: true

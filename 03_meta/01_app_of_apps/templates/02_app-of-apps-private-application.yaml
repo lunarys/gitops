@@ -1,7 +1,7 @@
 {{- /*
   Reconciles gitops-private's per-app Argo CD Application/AppProject
   objects, rendered by the argo-resources-private-{test,prod} Stages onto
-  gitops-private's own _rendered/argo-resources/ -- never mainRepo's.
+  their own meta branch in renderedRepo.
 
   Plain single source, unlike app-of-apps: no bootstrap-equivalent second
   directory to merge with.
@@ -20,8 +20,8 @@ spec:
     namespace: {{ .Values.argo.namespace }}
     server: {{ .Values.argo.server }}
   source:
-    repoURL: {{ .Values.privateRepo }}
-    targetRevision: {{ .Values.renderedBranchPrefix }}{{ .Values.environment }}
+    repoURL: {{ include "app-of-apps.renderedRepo" . }}
+    targetRevision: {{ include "app-of-apps.metaBranch" (dict "root" $ "name" .Values.appOfAppsPrivateName) }}
     path: {{ .Values.renderedRoot }}/{{ .Values.renderedArgoDir }}
     directory:
       recurse: true
