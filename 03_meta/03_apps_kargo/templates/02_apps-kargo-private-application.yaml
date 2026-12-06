@@ -25,7 +25,7 @@ spec:
     server: {{ .Values.argo.server }}
   source:
     # prod/<meta segment>/<name>: must match 02_kargo_meta's apps-kargo.metaBranch.
-    repoURL: {{ .Values.renderedRepo | default .Values.mainRepo }}
+    repoURL: {{ (required "renderedRepo must be set (gitops-values.yaml)" .Values.renderedRepo) }}
     targetRevision: prod/{{ .Values.renderedBranchSegments.meta }}/{{ .Values.appsKargoPrivateName }}
     path: {{ .Values.renderedRoot }}/{{ .Values.renderedKargoDir }}
     directory:

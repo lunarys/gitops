@@ -20,13 +20,12 @@
 {{- end }}
 
 {{- /*
-  Where the rendered tree lands. Defaults to mainRepo -- renderedRepo is set
-  only to try the workflow against a scratch repo, and everything else
-  (Warehouse subscription, appRoot, sourceBranch) deliberately stays on
-  mainRepo when it is.
+  Where the rendered tree lands. Required, no fallback: rendered output may
+  carry private-overlay values and never goes to a source repo. Everything
+  else (Warehouse subscription, appRoot, sourceBranch) stays on mainRepo.
 */ -}}
 {{- define "apps-generator.renderedRepo" -}}
-{{ .Values.renderedRepo | default .Values.mainRepo }}
+{{ (required "renderedRepo must be set (gitops-values.yaml)" .Values.renderedRepo) }}
 {{- end }}
 
 {{- /*

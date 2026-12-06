@@ -24,7 +24,8 @@ mainRepo: https://github.com/lunarys/gitops.git
 # their sources from there -- only the branch a render is committed/pushed/PR'd
 # to, and the repoURL every Argo CD Application syncs from, live here.
 #
-# Empty falls back to mainRepo (the pre-split layout); kept as a fallback only.
+# Required, with no fallback: every chart fails to render without it. Falling
+# back to mainRepo would put private-overlay values into a public repo.
 renderedRepo: https://github.com/lunarys/gitops-rendered.git
 
 # -- Whether a promotion's argocd-update step runs after rendering,
@@ -32,10 +33,10 @@ renderedRepo: https://github.com/lunarys/gitops-rendered.git
 #
 # True everywhere real: without it Kargo has no health signal and "promoted"
 # degrades to "the git push succeeded" (see the comment on argocd-update in
-# _kargo_stages.tpl and apps-kargo.stage). Set to false only while first
-# trying renderedRepo against a scratch repo -- a promotion then stops at the
-# open pull request and Argo CD is never touched, let alone told to sync
-# anything from the test repo.
+# _kargo_stages.tpl and apps-kargo.stage). Set to false only while trying
+# the flow against a scratch renderedRepo -- a promotion then stops at the open
+# pull request and Argo CD is never touched, let alone told to sync anything
+# from the scratch repo.
 #
 # Per-app Stages can additionally opt out with kargo.argoSync in the app's
 # settings.yaml (see 04_apps_generator/values.yaml); this switch overrides it.

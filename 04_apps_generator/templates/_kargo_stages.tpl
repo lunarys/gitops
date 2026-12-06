@@ -68,8 +68,7 @@ spec:
             # value itself.
             - name: sourceRepoWebURL
               value: {{ $root.Values.mainRepo | trimSuffix ".git" }}
-            # Where the render is committed/pushed/PR'd. Same as repoURL
-            # unless renderedRepo overrides it -- see gitops-values.yaml.
+            # Where the render is committed/pushed/PR'd -- see gitops-values.yaml.
             - name: renderedRepoURL
               value: {{ include "apps-generator.renderedRepo" $root }}
             - name: app
@@ -147,8 +146,8 @@ spec:
         # finished". There is no scenario where this step fails for lack of a
         # cluster, because the promotion only runs on that cluster's shard.
         #
-        # argoSyncEnabled is the one exception: false while first trying
-        # renderedRepo against a scratch repo, so nothing here ever asks a real
+        # argoSyncEnabled is the one exception: false while trying the flow
+        # against a scratch renderedRepo, so nothing here ever asks a real
         # Argo CD to sync from it. Below it, an app can opt out per environment
         # with kargo.argoSync -- see defaultSettings in values.yaml.
         #

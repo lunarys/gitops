@@ -12,7 +12,7 @@ spec:
   description: Project for application {{ .app.name }}
   sourceRepos:
     # The Application's actual source (_argo_application.tpl), which is
-    # mainRepo unless renderedRepo overrides it.
+    # always renderedRepo.
     - {{ include "apps-generator.renderedRepo" .root }}
   destinations:
     - namespace: {{ include "apps-generator.namespace" . }}

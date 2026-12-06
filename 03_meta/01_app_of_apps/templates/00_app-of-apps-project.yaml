@@ -14,13 +14,9 @@ metadata:
 spec:
   description: The app-of-apps Applications that deploy the rendered application and bootstrap trees
   sourceRepos:
-    - {{ .Values.mainRepo }}
-    {{- if and .Values.renderedRepo (ne .Values.renderedRepo .Values.mainRepo) }}
-    - {{ .Values.renderedRepo }}
-    {{- end }}
-    {{- if .Values.privateRepoEnabled }}
-    - {{ .Values.privateRepo }}
-    {{- end }}
+    # Both Applications in this project read renderedRepo, and only that --
+    # never a source repo, and no fallback to one.
+    - {{ (required "renderedRepo must be set (gitops-values.yaml)" .Values.renderedRepo) }}
   destinations:
     - namespace: {{ .Values.argo.namespace }}
       server: {{ .Values.argo.server }}

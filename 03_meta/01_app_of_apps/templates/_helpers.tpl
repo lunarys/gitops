@@ -3,7 +3,7 @@
   apps-generator.renderedRepo.
 */ -}}
 {{- define "app-of-apps.renderedRepo" -}}
-{{ .Values.renderedRepo | default .Values.mainRepo }}
+{{ (required "renderedRepo must be set (gitops-values.yaml)" .Values.renderedRepo) }}
 {{- end }}
 
 {{- /*

@@ -86,7 +86,7 @@ ${{ "{{" }} {{ . }} {{ "}}" }}
   Public and private Stages alike write to renderedRepo: .repo only says where
   the CONTENT comes from, never where the render lands.
 */ -}}
-{{- $renderedRepo := $root.Values.renderedRepo | default $mainRepo -}}
+{{- $renderedRepo := required "renderedRepo must be set (gitops-values.yaml)" $root.Values.renderedRepo -}}
 {{- $generator := $root.Values.generatorRoot | trimSuffix "/" -}}
 {{- $alias := include "kargo.expr" "ctx.targetFreight.alias" -}}
 {{- $freight := include "kargo.expr" "ctx.targetFreight.name" -}}
