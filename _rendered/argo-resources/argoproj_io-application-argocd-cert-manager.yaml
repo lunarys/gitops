@@ -15,7 +15,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/lunarys/gitops.git
-    targetRevision: stage/prod
+    targetRevision: prod/app/cert-manager
     path: _rendered/apps/cert-manager
     directory:
       recurse: true

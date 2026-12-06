@@ -15,7 +15,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/lunarys/gitops.git
-    targetRevision: stage/prod
+    targetRevision: prod/app/cloudnative-pg-operator
     path: _rendered/apps/cloudnative-pg-operator
     directory:
       recurse: true

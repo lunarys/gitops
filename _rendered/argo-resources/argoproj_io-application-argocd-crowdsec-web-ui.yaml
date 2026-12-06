@@ -15,7 +15,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/lunarys/gitops.git
-    targetRevision: stage/prod
+    targetRevision: prod/app/crowdsec-web-ui
     path: _rendered/apps/crowdsec-web-ui
     directory:
       recurse: true

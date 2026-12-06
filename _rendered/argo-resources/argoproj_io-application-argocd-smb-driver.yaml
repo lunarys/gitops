@@ -15,7 +15,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/lunarys/gitops.git
-    targetRevision: stage/prod
+    targetRevision: prod/app/smb-driver
     path: _rendered/apps/smb-driver
     directory:
       recurse: true

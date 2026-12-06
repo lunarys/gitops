@@ -15,7 +15,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/lunarys/gitops.git
-    targetRevision: stage/prod
+    targetRevision: prod/app/adguard-sync
     path: _rendered/apps/adguard-sync
     directory:
       recurse: true

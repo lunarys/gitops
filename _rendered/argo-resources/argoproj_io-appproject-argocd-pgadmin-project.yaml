@@ -8,7 +8,7 @@ spec:
   description: Project for application pgadmin
   sourceRepos:
     # The Application's actual source (_argo_application.tpl), which is
-    # mainRepo unless renderedRepo overrides it.
+    # always renderedRepo.
     - https://github.com/lunarys/gitops.git
   destinations:
     - namespace: cloudnative-pg

@@ -15,7 +15,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/lunarys/gitops.git
-    targetRevision: stage/prod
+    targetRevision: prod/app/local-path-provisioner
     path: _rendered/apps/local-path-provisioner
     directory:
       recurse: true

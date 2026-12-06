@@ -15,7 +15,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/lunarys/gitops.git
-    targetRevision: stage/prod
+    targetRevision: prod/app/cert-manager-webhook-netcup
     path: _rendered/apps/cert-manager-webhook-netcup
     directory:
       recurse: true

@@ -15,7 +15,7 @@ spec:
     server: https://kubernetes.default.svc
   source:
     repoURL: https://github.com/lunarys/gitops.git
-    targetRevision: stage/prod
+    targetRevision: prod/app/cnpg-plugin-barman-cloud
     path: _rendered/apps/cnpg-plugin-barman-cloud
     directory:
       recurse: true
