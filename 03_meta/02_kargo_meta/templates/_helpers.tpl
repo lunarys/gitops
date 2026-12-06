@@ -275,6 +275,20 @@ spec:
                 value: {{ $renderedRepo }}
             buildDependencies: false
             skipTests: true
+        {{- /*
+          A render can be legitimately empty -- gitops-private has no app
+          enabled in test -- and git keeps no empty directory, so the delete
+          above would make the path vanish and the Application reading it fail
+          with "path does not exist". A committed placeholder from the
+          generator chart keeps the directory alive. Copied on every pass,
+          not only empty ones: a task cannot test whether helm-template wrote
+          anything, and Argo CD ignores the file either way (it reads only
+          .yaml/.yml/.json).
+        */}}
+        - uses: copy
+          config:
+            inPath: ./src/{{ $generator }}/.gitkeep
+            outPath: ./out/{{ $root.Values.renderedRoot }}/{{ $pass.outDir }}/.gitkeep
         {{- end }}
         - uses: git-commit
           as: commit

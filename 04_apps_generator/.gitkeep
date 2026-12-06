@@ -1,0 +1,3 @@
+# Copied into every directory a meta Stage renders (03_meta/02_kargo_meta,
+# apps-kargo.stage), so it exists even when the render is empty -- git keeps
+# no empty directories, and Argo CD fails on a source path that is missing.
