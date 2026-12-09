@@ -71,32 +71,66 @@ autoPromotion:
     prod: false
   kargo: false
 
-# -- The git credential every promotion uses, in every Project.
+# -- The git credentials every promotion uses, in every Project.
 #
-# Here rather than with the Kargo install because it belongs to the flow, not
-# to the control plane: the install never reads it, and not one of the Stages
-# below can clone or push without it. The namespace it lands in is created by
-# the install, which is why 05_apps/kargo goes first.
+# Here rather than with the Kargo install because they belong to the flow, not
+# to the control plane: the install never reads them, and not one of the Stages
+# below can clone or push without them. The namespace they land in is created
+# by the install, which is why 05_apps/kargo goes first.
 #
 # NOT a separate values file. `.part.yaml` is the generator's convention for
 # app values fragments, and nothing scans this chart -- a fragment would only
 # add a `-f` that can be forgotten, and forgetting it renders no credential and
 # no error, failing much later as a promotion that cannot clone.
 externalsecrets:
+  # Two credentials: a write one for renderedRepo only, and a read one for
+  # everything else under the account.
+  #
+  # Both live in the shared-resources namespace rather than this one: that is
+  # where the controller is granted Secret access, and an ExternalSecret only
+  # ever creates its Secret in its own namespace.
+  #
+  # The label is what makes each a credential at all -- Kargo finds credentials
+  # by label, not by name, and an unlabelled Secret is simply invisible to it.
+  #
+  # THE NAMES ARE LOAD-BEARING. Kargo does not prefer an exact repoURL over a
+  # regex: within a namespace it sorts the labelled Secrets by name and takes
+  # the FIRST that matches, exact or regex alike (pkg/credentials/kubernetes/
+  # database.go, checked on v1.12.8 and main). The blanket regex below also
+  # matches renderedRepo, so the exact credential must sort before it -- hence
+  # the 00-/99- prefixes. Get it wrong and pushes to renderedRepo fail with a
+  # 403 from the read-only App; nothing gains write access silently.
   secrets:
-    # The credential every promotion in every Project clones and pushes with.
-    #
-    # In the shared-resources namespace rather than this one: that is where the
-    # controller is granted Secret access, and an ExternalSecret only ever
-    # creates its Secret in its own namespace.
-    #
-    # The label is what makes it a credential at all -- Kargo finds credentials
-    # by label, not by name, and an unlabelled Secret is simply invisible to it.
-    gitops-repo:
+    # Push, PR and clone on renderedRepo. The GitHub App's installation is
+    # limited to that one repository; the exact URL (gitops-values.yaml's
+    # renderedRepo, repeated because static values are not templated) keeps
+    # this credential from being offered anywhere else.
+    00-gitops-rendered:
       namespace: kargo-shared-resources
       labels:
         kargo.akuity.io/cred-type: git
       commonRemoteKey: "14d2795c-00c0-4908-b7be-b4be00c9fc1d"
+      fields:
+        repoURL:
+          static: "https://github.com/lunarys/gitops-rendered.git"
+        githubAppClientID:
+          storeRefName: bitwarden-fields
+          remoteProperty: app-client-id
+        githubAppPrivateKey:
+          storeRefName: bitwarden-notes  # only this works with multiline secrets
+        githubAppInstallationID:
+          storeRefName: bitwarden-fields
+          remoteProperty: app-installation-id
+
+    # Clones and Warehouse polling everywhere else: privateRepo, and mainRepo
+    # (public, but authenticated reads get the higher rate limit). Meant to be
+    # a read-only GitHub App (contents: read) installed on those repositories,
+    # so the blanket regex can only reach what that installation allows.
+    99-github-read:
+      namespace: kargo-shared-resources
+      labels:
+        kargo.akuity.io/cred-type: git
+      commonRemoteKey: "0e95ee64-e18a-4ccd-8f57-b51b0110de48"
       fields:
         repoURL:
           static: "^https://github.com/lunarys/"

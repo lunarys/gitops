@@ -19,7 +19,7 @@ kargo:
         test: https://argocd.test.svc.elda
 
     # Every Project/ProjectConfig/Warehouse/Stage is rendered and applied by
-    # Argo CD; the only credential Kargo uses (gitops-repo) arrives via
+    # Argo CD; the only credentials Kargo uses (02_kargo_meta) arrive via
     # ExternalSecret, never through the API server. So its own Secret
     # management is attack surface with nothing behind it.
     secretManagementEnabled: false

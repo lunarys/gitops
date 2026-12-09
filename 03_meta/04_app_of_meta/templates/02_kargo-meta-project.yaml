@@ -3,8 +3,8 @@
   creates a cluster-scoped Namespace + kargo.akuity.io/Project directly
   (kargo-apps-generator itself) plus the cluster-scoped ClusterPromotionTask
   every per-app Stage calls, and its externalsecrets dependency writes
-  the shared git credential into kargo-shared-resources -- see
-  02_kargo_meta/values.yaml's externalsecrets.secrets.gitops-repo.
+  the shared git credentials into kargo-shared-resources -- see
+  02_kargo_meta/values.yaml's externalsecrets.secrets.
 */ -}}
 {{- if eq .Values.environment "prod" }}
 apiVersion: argoproj.io/v1alpha1
