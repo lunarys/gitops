@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Secret
 metadata:
-  name: github-repo-gitops-private
+  name: github-repo-gitops
   namespace: argocd
   labels:
     argocd.argoproj.io/secret-type: repository
 stringData:
-  name: github-repo-gitops-private
-  url: https://github.com/lunarys/gitops-private.git
+  name: github-repo-gitops
+  url: https://github.com/lunarys/gitops-rendered.git
   
   # Done via the GitHub App. The repository is only added to be able to check connectivity via the UI.
   #username: lunarys
