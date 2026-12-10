@@ -16,6 +16,7 @@
 
     - the vars below, all required, all supplied by the Stage;
     - the workspace layout -- ./src holds the sources at the Freight's commit,
+      ./overlay the private overlay's repo (when overlayRepoURL names one),
       ./out holds the stage branch, each its own clone since renderedRepoURL
       may name a different repo than repoURL. The caller's `valuesFiles` var
       arrives already prefixed with ./src, so this layout cannot be changed on
@@ -62,6 +63,7 @@
 {{- $noPR := include "kargo.expr" `vars.openPR != "true"` -}}
 {{- $copyResources := include "kargo.expr" `vars.copyResources == "true"` -}}
 {{- $copyEnvResources := include "kargo.expr" `vars.copyEnvResources == "true"` -}}
+{{- $cloneOverlay := include "kargo.expr" `vars.overlayRepoURL != "<none>"` -}}
 {{- $prOpened := include "kargo.expr" `status("open-pr") != "Skipped"` -}}
 {{- $alias := include "kargo.expr" "ctx.targetFreight.alias" -}}
 {{- $freight := include "kargo.expr" "ctx.targetFreight.name" -}}
@@ -132,6 +134,10 @@ spec:
     # there is no upstream Stage, and a commit that says so wrongly is worse
     # than a promotion that fails until the generator has caught up.
     - name: upstreamStage
+    # Cloned into ./overlay, or "<none>". Defaulted so older Stages still
+    # promote.
+    - name: overlayRepoURL
+      value: "<none>"
   steps:
     - uses: git-clone
       config:
@@ -141,6 +147,17 @@ spec:
           # was promoted, even if main has moved since.
           - commit: '{{ include "kargo.expr" "commitFrom(vars.repoURL).ID" }}'
             path: ./src
+    {{- /* 
+      The private overlay, at the Freight's commit like ./src. 
+      Used in the apps-generator helm step to discover the overlay files for each app.
+    */}}
+    - if: '{{ $cloneOverlay }}'
+      uses: git-clone
+      config:
+        repoURL: '{{ include "kargo.expr" "vars.overlayRepoURL" }}'
+        checkout:
+          - commit: '{{ include "kargo.expr" "commitFrom(vars.overlayRepoURL).ID" }}'
+            path: ./overlay
     {{- /*
       A second clone rather than a second checkout entry above: checkout
       entries within one git-clone share that step's repoURL, and

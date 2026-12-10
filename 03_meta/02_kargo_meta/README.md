@@ -68,9 +68,15 @@ never reads it, and no promotion can run without it. It lands in
 `kargo-shared-resources`, a namespace the install creates, so `05_apps/kargo`
 has to be up first.
 
-The same credential covers `gitops-private`: its `repoURL` field
-(`values.yaml`) is a regex, `^https://github.com/lunarys/`, matching both
-repos already.
+There are two credentials (`values.yaml`): `00-gitops-rendered`, an exact URL
+for the one repository promotions write to, and `99-github-read`, a read-only
+regex `^https://github.com/lunarys/` for everything they read (`gitops`,
+`gitops-private`). The prefixes order them: Kargo takes the first Secret in
+name order that matches, exact or regex alike.
+
+With `privateRepoEnabled` and `overlayEnabled`, the kargo-resources Stages also
+copy `gitops-private`'s overlay into the generator, and `sources` /
+`sources-private` watch it (see `AGENTS.md`).
 
 Applied by hand, once Kargo is up:
 

@@ -39,6 +39,14 @@ mode: ""
 # no assembled workspace, which finds no apps whatever this says.
 appsDir: apps
 
+# -- Directory inside this chart the private overlay is read from.
+#
+# Same arrangement as appsDir: gitops-private's overlay (gitops-values.yaml
+# overlayRoot) is copied in before a kargo render -- by 03_meta/02_kargo_meta's
+# overlay copy step, by render.sh locally -- and the copier passes this key
+# with --set.
+overlayDir: overlay
+
 # -- Which environment `mode: argo` renders for.
 #
 # Required when mode is argo; must be empty when mode is kargo. That cross-check
@@ -65,6 +73,11 @@ defaultSettings:
   # promotion task's includeCRDs var -- under pre-rendering this is a render
   # decision rather than an Argo sync option.
   skipCrds: true
+
+  # -- Layer the private overlay's _global into this app. Off for charts
+  # whose values schema rejects `global`.
+  overlay:
+    global: true
 
   # -- Settings with no Argo equivalent: these exist only because promotion
   # exists, and are meaningless outside it.

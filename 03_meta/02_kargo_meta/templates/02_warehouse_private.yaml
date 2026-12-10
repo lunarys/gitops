@@ -41,6 +41,10 @@ spec:
           - apps/apps-prod.yaml
           # Chart.yaml, settings.yaml and the values file names, per app.
           - glob:apps/*/*.yaml
+          {{- if .Values.overlayEnabled }}
+          # The private overlay: its file names are generator input.
+          - glob:{{ required "overlayRoot must be set when overlayEnabled is (gitops-values.yaml)" .Values.overlayRoot | trimSuffix "/" }}/**/*.yaml
+          {{- end }}
         discoveryLimit: {{ .Values.warehouse.discoveryLimit }}
     - git:
         repoURL: {{ .Values.mainRepo }}

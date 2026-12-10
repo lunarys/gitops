@@ -103,8 +103,23 @@ directory that is not listed is not rendered. Bootstrap components use `02_boots
 ### settings.yaml
 
 Optional per-app generator settings (`applicationName`, `additionalNamespaces`, `autoSync`,
-`selfHeal`, `prune`, `serverSideApply`, `skipCrds`, `kargo.*`). Defaults live in
+`selfHeal`, `prune`, `serverSideApply`, `skipCrds`, `overlay.global`, `kargo.*`). Defaults live in
 `04_apps_generator/values.yaml` (`defaultSettings`).
+
+### Private overlay
+
+Values that must not appear in this public repository (hostnames, issuers) live in the private
+`gitops-private` repo under `overlay/`:
+
+- `overlay/_global/` is layered into every app (public, bootstrap, private). It only sets top-level
+  `global:`. An app whose chart rejects `global` opts out with `overlay.global: false` in
+  `settings.yaml`.
+- `overlay/<applicationName>/` is layered into that one app and uses the app's wrapper key, like its
+  own values. It is keyed by application name, not by directory.
+
+The order is `_global` base → `_global` env → app base → app env → overlay base → overlay env, so an
+app's own values always beat `_global`. The generator works out the exact list per Stage. Public
+values never hold the real domain.
 
 ## ExternalSecrets Pattern (Bitwarden)
 

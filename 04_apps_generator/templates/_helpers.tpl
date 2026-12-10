@@ -117,6 +117,9 @@
     {{- fail (printf "values.%s is not set -- pass the repository-wide values file: helm template ... -f gitops-values.yaml -f values-<mode>.yaml" $key) -}}
   {{- end -}}
 {{- end -}}
+{{- if and .Values.privateRepoEnabled .Values.overlayEnabled (eq .Values.mode "kargo") (not .Values.overlayRoot) -}}
+  {{- fail "values.overlayRoot is not set -- required while overlayEnabled is true (gitops-values.yaml); set overlayEnabled: false to render without the private overlay" -}}
+{{- end -}}
 {{- if not .Values.kargo.projectPrefix -}}
   {{- fail "values.kargo.projectPrefix must not be empty: a Kargo Project creates a namespace of its own name, which would collide with the app's workload namespace" -}}
 {{- end -}}

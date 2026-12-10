@@ -45,6 +45,12 @@ ${{ "{{" }} {{ . }} {{ "}}" }}
   `warehouseName` (default "sources") is which Warehouse this Stage
   requests Freight from.
 
+  `overlay` (default false): with privateRepoEnabled and overlayEnabled, copy
+  gitops-private's overlay into the generator chart at overlayDir -- from the
+  content clone when that is privateRepo, else from a clone of its own, so the
+  Warehouse must subscribe to it. Set on the kargo-mode Stages only: argo mode
+  never reads it.
+
   A pass is a dict: {valuesFile, outDir, appRoot, appsDir, appName}.
   - valuesFile: which of 04_apps_generator's own values-<mode>-<env>.yaml
     (or values-kargo.yaml) to render with. mode/environment are identical
@@ -82,6 +88,9 @@ ${{ "{{" }} {{ . }} {{ "}}" }}
   fetching that.
 */ -}}
 {{- $contentRepo := ternary "./src-content" "./src" (ne $repo $mainRepo) -}}
+{{- $overlay := and .overlay $root.Values.privateRepoEnabled $root.Values.overlayEnabled -}}
+{{- $privateRepo := $root.Values.privateRepo -}}
+{{- $overlayRepo := ternary $contentRepo "./src-overlay" (eq $repo $privateRepo) -}}
 {{- /*
   Public and private Stages alike write to renderedRepo: .repo only says where
   the CONTENT comes from, never where the render lands.
@@ -183,6 +192,20 @@ spec:
               - commit: '{{ $srcCommit }}'
                 path: {{ $contentRepo }}
         {{- end }}
+        {{- if and $overlay (ne $repo $privateRepo) }}
+        - uses: git-clone
+          config:
+            repoURL: {{ $privateRepo }}
+            checkout:
+              - commit: '{{ include "kargo.expr" (printf "commitFrom(%q).ID" $privateRepo) }}'
+                path: {{ $overlayRepo }}
+        {{- end }}
+        {{- if $overlay }}
+        - uses: copy
+          config:
+            inPath: {{ $overlayRepo }}/{{ required "overlayRoot must be set when overlayEnabled is (gitops-values.yaml)" $root.Values.overlayRoot | trimSuffix "/" }}
+            outPath: ./src/{{ $generator }}/{{ $root.Values.overlayDir }}
+        {{- end }}
         {{- /*
           A second clone rather than a second checkout entry above: checkout
           entries within one git-clone share that step's repoURL, and
@@ -269,6 +292,10 @@ spec:
                 value: {{ $pass.appsDir }}
               - key: appRoot
                 value: {{ $pass.appRoot }}
+              {{- if $overlay }}
+              - key: overlayDir
+                value: {{ $root.Values.overlayDir }}
+              {{- end }}
               - key: mainRepo
                 value: {{ $repo }}
               - key: renderedRepo

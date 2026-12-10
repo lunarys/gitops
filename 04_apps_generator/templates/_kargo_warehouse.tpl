@@ -15,6 +15,20 @@
 */ -}}
 {{- define "apps-generator.warehouse" -}}
 {{- $path := printf "%s/%s" (.root.Values.appRoot | trimSuffix "/") .app.dir -}}
+{{- /*
+  The overlay files this app reads, as privateRepo paths: exactly the
+  top-level yaml of each overlay directory the scan found files in.
+*/ -}}
+{{- $overlayRoot := .root.Values.overlayRoot | default "" | trimSuffix "/" -}}
+{{- $overlayPaths := list -}}
+{{- if hasKey (.app.overlay | default dict) "global" -}}
+  {{- $overlayPaths = append $overlayPaths (printf "glob:%s/_global/*.yaml" $overlayRoot) -}}
+{{- end -}}
+{{- if hasKey (.app.overlay | default dict) "app" -}}
+  {{- $overlayPaths = append $overlayPaths (printf "glob:%s/%s/*.yaml" $overlayRoot .app.name) -}}
+{{- end -}}
+{{- /* A private app: the overlay is in its own repo. */ -}}
+{{- $overlayInSource := eq (.root.Values.mainRepo | trimSuffix ".git") (.root.Values.privateRepo | trimSuffix ".git") -}}
 {{- $policy := dig "kargo" "freightCreationPolicy" "Automatic" .app.settings -}}
 {{- /*
   Checked here rather than left to Kargo's webhook: a bad value in one app's
@@ -39,6 +53,11 @@ spec:
         commitSelectionStrategy: NewestFromBranch
         includePaths:
           - {{ $path }}/
+          {{- if $overlayInSource }}
+          {{- range $overlayPaths }}
+          - {{ . }}
+          {{- end }}
+          {{- end }}
         excludePaths:
           # Docs and examples sit inside the app directory but cannot affect the
           # rendered output, so they should not produce release candidates.
@@ -56,4 +75,17 @@ spec:
           - {{ $path }}/{{ $p | trimPrefix "/" }}
           {{- end }}
         discoveryLimit: {{ dig "kargo" "discoveryLimit" 20 .app.settings }}
+    {{- if and $overlayPaths (not $overlayInSource) }}
+    # The app's private overlay. The promotion clones privateRepo at this
+    # subscription's commit.
+    - git:
+        repoURL: {{ .root.Values.privateRepo }}
+        branch: {{ .root.Values.sourceBranch }}
+        commitSelectionStrategy: NewestFromBranch
+        includePaths:
+          {{- range $overlayPaths }}
+          - {{ . }}
+          {{- end }}
+        discoveryLimit: {{ dig "kargo" "discoveryLimit" 20 .app.settings }}
+    {{- end }}
 {{- end }}

@@ -141,6 +141,12 @@ appsKargoName: apps-kargo
 privateRepo: https://github.com/lunarys/gitops-private.git
 privateRepoEnabled: true
 
+# -- The private overlay (see AGENTS.md): its directory in privateRepo, and
+# whether it is used at all. Only takes effect with privateRepoEnabled;
+# overlayRoot is required while overlayEnabled is true.
+overlayEnabled: true
+overlayRoot: overlay
+
 # -- Names of the two Applications that reconcile gitops-private's rendered
 # output, in step with their public counterparts appOfAppsName / appsKargoName,
 # and so also of their meta branches in renderedRepo. The Stages writing them

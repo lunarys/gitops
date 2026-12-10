@@ -18,9 +18,24 @@
   unverified assumption on top of the JSON-encoded var below.
 */ -}}
 {{- $srcDir := printf "./src/%s/%s" ($root.Values.appRoot | trimSuffix "/") $app.dir -}}
+{{- /*
+  Values files in layering order -- _global, the app's own, the app's overlay;
+  base before env within each -- so an app's own values always beat _global.
+  A private app's ./src is privateRepo and already holds the overlay; any
+  other app gets it cloned into ./overlay (overlayRepoURL below).
+*/ -}}
+{{- $overlayInSource := eq ($root.Values.mainRepo | trimSuffix ".git") ($root.Values.privateRepo | trimSuffix ".git") -}}
+{{- $overlayDir := printf "%s/%s" (ternary "./src" "./overlay" $overlayInSource) ($root.Values.overlayRoot | default "" | trimSuffix "/") -}}
+{{- $overlayRepoURL := ternary $root.Values.privateRepo "<none>" (and (not (empty $app.overlay)) (not $overlayInSource)) -}}
 {{- $valuesFiles := list -}}
-{{- range concat (dig "base" (list) $app.valuesFiles | default (list)) (dig $env (list) $app.valuesFiles | default (list)) -}}
-  {{- $valuesFiles = append $valuesFiles (printf "%s/%s" $srcDir .) -}}
+{{- range $layer := list
+      (list (printf "%s/_global" $overlayDir) (dig "overlay" "global" (dict) $app))
+      (list $srcDir $app.valuesFiles)
+      (list (printf "%s/%s" $overlayDir $app.name) (dig "overlay" "app" (dict) $app)) -}}
+  {{- $files := index $layer 1 | default dict -}}
+  {{- range concat (dig "base" (list) $files | default (list)) (dig $env (list) $files | default (list)) -}}
+    {{- $valuesFiles = append $valuesFiles (printf "%s/%s" (index $layer 0) .) -}}
+  {{- end -}}
 {{- end -}}
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
@@ -107,6 +122,10 @@ spec:
               value: {{ toJson $valuesFiles | quote }}
             - name: namespace
               value: {{ include "apps-generator.namespace" . }}
+            # Cloned into ./overlay; "<none>" (not "", which Kargo treats as
+            # unset) when the app needs no separate overlay clone.
+            - name: overlayRepoURL
+              value: {{ $overlayRepoURL | quote }}
             {{- /*
               Where the render lands, and the branch the pull request is opened
               from. Both are conventions this repository owns and the task does

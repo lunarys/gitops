@@ -13,6 +13,9 @@
           test: [values-test.yaml, values-secrets-test.part.yaml]
           prod: [values-prod.yaml]
         resourceDirs: [resources, resources-prod]   # those that exist and hold files
+        overlay:                 # private overlay files, same shape as valuesFiles
+          global: {base: [values.yaml], prod: [values-prod.yaml]}
+          app:    {prod: [values-prod.yaml]}
     enabled:
       test: [bitwarden, ...]
       prod: [bitwarden, ...]
@@ -33,13 +36,40 @@
 {{- $appsDir := $root.Values.appsDir -}}
 {{- $envs := list "test" "prod" -}}
 {{- $apps := dict -}}
+{{- /*
+  The private overlay is copied into this chart at overlayDir. No overlay, or
+  no _global in it, is a valid state: apps then render without it. This comes
+  at the cost of potentially silently ignoring a missing overlay.
+*/ -}}
+{{- /* Only kargo mode reads values files; argo mode emits Applications. */ -}}
+{{- $overlayOn := and $root.Values.privateRepoEnabled $root.Values.overlayEnabled (eq $root.Values.mode "kargo") -}}
+{{- $overlayDir := $root.Values.overlayDir -}}
+{{- $globalFiles := dict -}}
+{{- if $overlayOn -}}
+  {{- $globalFiles = include "apps-generator.valuesFiles" (dict "root" $root "path" (printf "%s/_global" $overlayDir) "envs" $envs) | fromYaml -}}
+{{- end -}}
 {{- range $path, $_ := $root.Files.Glob (printf "%s/*/Chart.yaml" $appsDir) }}
   {{- $dir := index (regexSplit "/" $path -1) 1 -}}
   {{- $settings := mergeOverwrite (dict) (deepCopy $root.Values.defaultSettings) -}}
   {{- with $root.Files.Get (printf "%s/%s/settings.yaml" $appsDir $dir) }}
     {{- $settings = mergeOverwrite (dict) (deepCopy $root.Values.defaultSettings) (. | fromYaml) -}}
   {{- end }}
-  {{- $valuesFiles := include "apps-generator.valuesFiles" (dict "root" $root "dir" $dir "envs" $envs) | fromYaml -}}
+  {{- $valuesFiles := include "apps-generator.valuesFiles" (dict "root" $root "path" (printf "%s/%s" $appsDir $dir) "envs" $envs) | fromYaml -}}
+  {{- $name := dig "applicationName" $dir $settings -}}
+  {{- /*
+    The overlay files this app gets: _global unless `overlay.global: false`,
+    and <applicationName>/ if it holds values files (by name, not directory).
+  */ -}}
+  {{- $overlay := dict -}}
+  {{- if and $globalFiles (dig "overlay" "global" true $settings) -}}
+    {{- $_ := set $overlay "global" $globalFiles -}}
+  {{- end -}}
+  {{- if $overlayOn -}}
+    {{- $appFiles := include "apps-generator.valuesFiles" (dict "root" $root "path" (printf "%s/%s" $overlayDir $name) "envs" $envs) | fromYaml -}}
+    {{- if $appFiles -}}
+      {{- $_ := set $overlay "app" $appFiles -}}
+    {{- end -}}
+  {{- end -}}
   {{- /*
     resources/ and resources-<env>/: raw manifests, copied verbatim into the
     render by the promotion task -- never templated. Only listed when they hold
@@ -52,7 +82,7 @@
       {{- $resourceDirs = append $resourceDirs $rd -}}
     {{- end -}}
   {{- end }}
-  {{- $_ := set $apps $dir (dict "name" (dig "applicationName" $dir $settings) "dir" $dir "settings" $settings "valuesFiles" $valuesFiles "resourceDirs" $resourceDirs) -}}
+  {{- $_ := set $apps $dir (dict "name" $name "dir" $dir "settings" $settings "valuesFiles" $valuesFiles "resourceDirs" $resourceDirs "overlay" $overlay) -}}
 {{- end }}
 {{- $enabled := dict -}}
 {{- range $env := $envs }}
@@ -64,7 +94,7 @@
 
 
 {{- /*
-  Values file discovery for one app directory.
+  Values file discovery for one directory: an app's, or an overlay's.
 
   The convention:
 
@@ -96,15 +126,14 @@
 */ -}}
 {{- define "apps-generator.valuesFiles" -}}
 {{- $root := .root -}}
-{{- $dir := .dir -}}
+{{- $where := .path -}}
 {{- $envs := .envs -}}
-{{- $appsDir := $root.Values.appsDir -}}
 {{- $base := list -}}
 {{- $parts := list -}}
 {{- $envFile := dict -}}
 {{- $envParts := dict -}}
 {{- range $e := $envs }}{{- $_ := set $envParts $e (list) -}}{{- end }}
-{{- range $path, $_ := $root.Files.Glob (printf "%s/%s/*.yaml" $appsDir $dir) }}
+{{- range $path, $_ := $root.Files.Glob (printf "%s/*.yaml" $where) }}
   {{- $f := base $path -}}
   {{- if has $f (list "Chart.yaml" "settings.yaml") -}}
     {{- /* chart metadata, not values */ -}}
@@ -112,7 +141,7 @@
     {{- $base = list $f -}}
   {{- else if hasSuffix ".part.yaml" $f -}}
     {{- if not (hasPrefix "values-" $f) -}}
-      {{- fail (printf "%s/%s: fragment %q must be named values-<label>[-<env>].part.yaml" $appsDir $dir $f) -}}
+      {{- fail (printf "%s: fragment %q must be named values-<label>[-<env>].part.yaml" $where $f) -}}
     {{- end -}}
     {{- $stem := $f | trimSuffix ".part.yaml" | trimPrefix "values-" -}}
     {{- $env := "" -}}
@@ -129,7 +158,7 @@
     {{- if has $stem $envs -}}
       {{- $_ := set $envFile $stem $f -}}
     {{- else -}}
-      {{- fail (printf "%s/%s: %q is neither an environment overlay nor a fragment. Environments are %v; a fragment must end in .part.yaml" $appsDir $dir $f $envs) -}}
+      {{- fail (printf "%s: %q is neither an environment overlay nor a fragment. Environments are %v; a fragment must end in .part.yaml" $where $f $envs) -}}
     {{- end -}}
   {{- else -}}
     {{- /*

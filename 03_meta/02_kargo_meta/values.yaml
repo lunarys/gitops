@@ -31,6 +31,11 @@ appsDir: apps
 bootstrapRoot: 02_bootstrap
 bootstrapAppsDir: bootstrap-apps
 
+# -- Same idea, for gitops-private's overlay (gitops-values.yaml overlayRoot):
+# where the kargo-mode Stages copy it inside the generator chart, passed to the
+# generator as overlayDir. Owned here for the same reason as appsDir.
+overlayDir: overlay
+
 # -- The `sources` Warehouse: how it discovers structural change.
 warehouse:
   # How often it polls the source branch. Lower means Freight appears sooner

@@ -52,3 +52,13 @@ spec:
           - glob:{{ $appRoot }}/*/*.yaml
           - glob:{{ $bootstrapRoot }}/*/*.yaml
         discoveryLimit: {{ .Values.warehouse.discoveryLimit }}
+    {{- if and .Values.privateRepoEnabled .Values.overlayEnabled }}
+    # The private overlay: its file names are generator input.
+    - git:
+        repoURL: {{ .Values.privateRepo }}
+        branch: {{ .Values.sourceBranch }}
+        commitSelectionStrategy: NewestFromBranch
+        includePaths:
+          - glob:{{ required "overlayRoot must be set when overlayEnabled is (gitops-values.yaml)" .Values.overlayRoot | trimSuffix "/" }}/**/*.yaml
+        discoveryLimit: {{ .Values.warehouse.discoveryLimit }}
+    {{- end }}

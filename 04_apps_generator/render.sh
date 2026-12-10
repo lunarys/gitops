@@ -11,6 +11,9 @@
 # Repository-wide values come from ../gitops-values.yaml, shared with
 # 03_meta/01_app_of_apps and 03_meta/02_kargo_meta.
 #
+# The private overlay is copied in too (OVERLAY_SRC, default: a gitops-private
+# checkout next to this repository); without one, apps render without it.
+#
 # Usage: ./render.sh [out-dir]      (default: ./.render, gitignored)
 
 set -euo pipefail
@@ -24,6 +27,10 @@ SHARED_VALUES="$REPO_ROOT/gitops-values.yaml"
 # and helm-template steps perform.
 APPS_SUBDIR="apps"
 OUT="${1:-$CHART_DIR/.render}"
+OVERLAY_SRC="${OVERLAY_SRC:-$REPO_ROOT/../gitops-private/overlay}"
+# Where the overlay is assembled inside the chart; passed with --set like
+# APPS_SUBDIR, mirroring 03_meta/02_kargo_meta's overlayDir.
+OVERLAY_SUBDIR="overlay"
 
 WS="$(mktemp -d)"
 trap 'rm -rf "$WS"' EXIT
@@ -31,6 +38,7 @@ trap 'rm -rf "$WS"' EXIT
 cp -r "$CHART_DIR" "$WS/chart"
 rm -rf "$WS/chart/.render"
 cp -r "$APPS_DIR" "$WS/chart/$APPS_SUBDIR"
+[ -d "$OVERLAY_SRC" ] && cp -r "$OVERLAY_SRC" "$WS/chart/$OVERLAY_SUBDIR"
 
 mkdir -p "$OUT"
 
@@ -48,6 +56,7 @@ render() {
     -f "$SHARED_VALUES" \
     -f "$WS/chart/$values" \
     --set "appsDir=$APPS_SUBDIR" \
+    --set "overlayDir=$OVERLAY_SUBDIR" \
     > "$dest"
 }
 
