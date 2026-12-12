@@ -6,7 +6,7 @@ n8n:
 
   image:
     name: docker.n8n.io/n8nio/n8n
-    tag: 2.50.9
+    tag: 3.5.6
 
   service:
     targetPort: 5678
