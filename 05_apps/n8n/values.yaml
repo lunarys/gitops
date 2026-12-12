@@ -1,79 +1,102 @@
 n8n:
-  ingress:
-    host: n8n.svc.elda
-    accessControl:
-      externalAccessAllowed: false
+  # -> https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/README.md
+  # Upstream defaults are kept wherever they fit; everything set here is a
+  # deliberate deviation or a value upstream cannot know.
+  fullnameOverride: n8n
 
-  image:
-    name: docker.n8n.io/n8nio/n8n
-    tag: 2.50.9
+  # Standalone: a single main pod, no workers, no Redis.
+  queueMode:
+    enabled: false
+  redis:
+    enabled: false
 
-  service:
-    targetPort: 5678
+  # With all state in Postgres, /home/node/.n8n only holds binary data (files
+  # passed between nodes, kept with their executions; n8n's standalone default
+  # is filesystem mode; N8N_DEFAULT_BINARY_DATA_MODE=database was considered
+  # and not taken) and community nodes. The volume is the chart's own PVC.
+  # - longhorn (not longhorn-retain): replicated, but no backup and deleted
+  #   with the PVC. A full restore of Postgres then only loses the files of
+  #   executions younger than the pruning age (EXECUTIONS_DATA_MAX_AGE).
+  # - RWO, so the chart picks the Recreate strategy: short outage per rollout,
+  #   never two main pods at once.
+  persistence:
+    enabled: true
+    storageClassName: longhorn
+
+  # External task runner: Code-node JS/Python runs in a sidecar instead of
+  # inside the n8n process (internal mode is deprecated from n8n 3.0). The
+  # auth token comes from secretRefs.existingSecret (values-secrets.part.yaml).
+  taskRunners:
+    enabled: true
+  containerSecurityContext:
+    # Runs the runner as nobody, apart from n8n's UID 1000, as n8n's
+    # task-runner hardening guide recommends.
+    taskRunner:
+      runAsUser: 65532
+      runAsGroup: 65532
+
+  # Database and user are created by the postgresdb-user-operator (extraObjects
+  # below). The chart only takes literals for host/user/database, so these
+  # cannot come from the n8n-pgcreds Secret:
+  # - host: the generation-independent Service of cloudnative-pg-postgresdb;
+  #   the Secret's host names the current cluster generation instead
+  # - database/user: the CR name with "-" turned into "_", as the operator
+  #   runs without --namespace-prefix
+  database:
+    type: postgresdb
+    host: postgresdb-rw.cloudnative-pg.svc.cluster.local
+    database: n8n_pg
+    user: n8n_pg
+    passwordSecret:
+      name: n8n-pgcreds
+      key: password
+    # Encrypted but unverified: the connection Secret carries no CA, and the
+    # CNPG server certificate does not cover the postgresdb-rw Service name.
+    ssl:
+      enabled: true
+      rejectUnauthorized: false
+
+  podLabels:
+    custom.network/postgresdb: egress
+
+  extraObjects:
+    - apiVersion: postgres.crds.lunarys.lab/v1alpha1
+      kind: PostgresDatabase
+      metadata:
+        name: n8n-pg
+      spec:
+        secretName: n8n-pgcreds
+        deletionPolicy: Retain
+
+  config:
+    timezone: Europe/Berlin
 
   env:
-    # From https://docs.n8n.io/hosting/installation/server-setups/docker-compose/#6-create-docker-compose-file
-    GENERIC_TIMEZONE: "Europe/Berlin"
-    TZ: "Europe/Berlin"
-    N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
-    
-    #N8N_HOST: n8n.svc.elda
-    N8N_PORT: "5678"
-    #N8N_PROTOCOL: http
-    #N8N_EDITOR_BASE_URL: http://n8n.svc.elda/
+    shared:
+      # config.timezone only sets TZ; n8n's instance timezone (schedules)
+      # reads GENERIC_TIMEZONE and defaults to America/New_York.
+      GENERIC_TIMEZONE: Europe/Berlin
+      # The volume has no backup: when it comes back empty (restore, deleted
+      # PVC), reinstall the community packages recorded in Postgres at startup.
+      # No-op while they are present.
+      N8N_REINSTALL_MISSING_PACKAGES: "true"
+      # prevent ENV access in code nodes
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
 
-    #NODE_ENV: production
-    WEBHOOK_URL: http://n8n.svc.elda/
-
-    # for reverse proxy: https://github.com/n8n-io/n8n/issues/19151
-    N8N_PROXY_HOPS: "1"
-    N8N_SECURE_COOKIE: "false"        # set cookies as secure when using HTTPS
-    N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"  # prevent ENV access in code nodes
-
-
-  longhornstorage:
-    volumes:
-      data:
-        size: 200Mi
-        variant: retain
-        pvName: "pvc-9bfbdd5b-a12f-41aa-ada3-84dcfd1ae2e4"
-        mount:
-          path: /home/node/.n8n
-
-
-  externalsecrets:
+  # TLS terminates at Traefik; editor and webhook URLs are derived from the
+  # first ingress host as https://n8n.svc.elda/.
+  ingress:
     enabled: true
-    secrets:
-      n8n-encryption-key:
-        commonRemoteKey: "8b00da18-11ad-445f-afd7-b3940135bbf5"
-        fields:
-          N8N_ENCRYPTION_KEY:
-            storeRefName: bitwarden-login
-            remoteProperty: password
-
-
-  networkpolicy:
-    enabled: true
-    preset:
-      namespaceIsolation: true
-      egress:
-        toWorld: true
-       
-
-  # better only run one instance to avoid parallel executions of flows
-  update:
-    strategy:
-      type: Recreate
-
-  readinessProbe:
-    enabled: true
-    http:
-      path: /
-      port: 5678
-
-  # From https://github.com/n8n-io/n8n-hosting/blob/3e6a954f2858f91d87a7603444b1863d3e49604e/kubernetes/n8n-deployment.yaml
-  resources:
-    requests:
-      memory: "250Mi"
-    limits:
-      memory: "500Mi"
+    className: traefik
+    annotations:
+      traefik.ingress.kubernetes.io/router.middlewares: traefik-common-https-redirect@kubernetescrd
+      cert-manager.io/cluster-issuer: step-ca-internal
+    hosts:
+      - host: n8n.svc.elda
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: n8n-internal-cert
+        hosts:
+          - n8n.svc.elda
