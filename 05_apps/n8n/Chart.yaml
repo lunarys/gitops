@@ -4,9 +4,17 @@ type: application
 version: 0.1.0
 
 dependencies:
-  - name: generic-service
+  # Official chart, https://github.com/n8n-io/n8n-hosting/tree/main/charts/n8n
+  # 2.x tracks n8n 3.x, 1.x tracks n8n 2.x. The image tag follows the chart's
+  # appVersion, so the chart bump is the n8n upgrade.
+  - name: n8n
+    version: 2.1.0
+    repository: oci://ghcr.io/n8n-io/n8n-helm-chart
+
+  - name: networkpolicy
     version: 5.1.0
     repository: oci://ghcr.io/lunarys/charts
-    # Safe for generic-service specifically: it never consults
-    # .Chart.Name, so the alias only moves the values key.
-    alias: n8n
+
+  - name: externalsecrets
+    version: 5.1.0
+    repository: oci://ghcr.io/lunarys/charts

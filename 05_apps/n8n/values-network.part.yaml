@@ -1,0 +1,8 @@
+networkpolicy:
+  preset:
+    namespaceIsolation: true
+    egress:
+      # workflows call arbitrary external services
+      toWorld: true
+      toNetworkLabels:
+        - custom.network/postgresdb
