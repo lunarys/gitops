@@ -11,7 +11,7 @@ home-assistant:
 
   image:
     name: homeassistant/home-assistant
-    tag: 2026.12.0
+    tag: 2026.12.2
 
   service:
     enabled: false
