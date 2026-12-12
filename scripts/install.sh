@@ -233,7 +233,7 @@ if [ -f "$APPFILE" ]; then
     echo "Dry run mode - would execute:"
     echo "helm upgrade --install \"$RELEASE_NAME\" $location $version_flag --create-namespace --namespace \"$NAMESPACE\" $values_file_option"
   elif [ "$TEMPLATE_ONLY" = true ]; then
-    helm template "$RELEASE_NAME" $location $version_flag --namespace "$NAMESPACE" $values_file_option
+    helm template "$RELEASE_NAME" $location $version_flag --skip-tests --namespace "$NAMESPACE" $values_file_option
   else
     helm upgrade --install "$RELEASE_NAME" $location $version_flag --create-namespace --namespace "$NAMESPACE" $values_file_option
   fi
@@ -263,7 +263,7 @@ elif [ -f "Chart.yaml" ]; then
     echo "helm upgrade --install \"$RELEASE_NAME\" . --create-namespace --namespace \"$NAMESPACE\" $values_file_option"
   elif [ "$TEMPLATE_ONLY" = true ]; then
     { helm dependency build . 2>/dev/null || helm dependency update .; } >&2
-    helm template "$RELEASE_NAME" . --namespace "$NAMESPACE" $values_file_option
+    helm template "$RELEASE_NAME" . --skip-tests --namespace "$NAMESPACE" $values_file_option
   else
     helm dependency build . 2>/dev/null || helm dependency update .
     helm upgrade --install "$RELEASE_NAME" . --create-namespace --namespace "$NAMESPACE" $values_file_option
