@@ -1,8 +1,6 @@
 adguard-sync:
   ingress:
-    host: adguard-sync.svc.elda
-    accessControl:
-      externalAccessAllowed: false
+    subdomain: adguard-sync
 
   image:
     name: ghcr.io/bakito/adguardhome-sync
