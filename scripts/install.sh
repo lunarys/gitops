@@ -28,7 +28,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --experimental)
       EXPERIMENTAL_HELM_CHART=true
-      echo "⚠️  Using local, experimental Helm chart version!"
+      echo "⚠️  Using local, experimental Helm chart version!" >&2
       shift
       ;;
     --template)
@@ -45,6 +45,7 @@ while [[ $# -gt 0 ]]; do
       echo "  -d, --directory DIR       App directory with a Chart.yaml (default: current directory)"
       echo "  -e, --env ENVIRONMENT     Environment (test, prod, dev, etc.)"
       echo "      --dry-run             Print the helm command that would be run (don't execute)"
+      echo "      --experimental        Use the local ../helm-charts checkout for every dependency it has"
       echo "      --template            Render the Helm chart templates without installing"
       echo "      --uninstall           Uninstall the Helm release"
       echo "  -h, --help                Show this help message"
@@ -96,6 +97,39 @@ DIRNAME="$(basename "$(pwd)")"
 # Remove numeric prefix if it exists (e.g., 00_cilium -> cilium)
 APPNAME="$(echo "$DIRNAME" | sed 's/^[0-9][0-9]*_//')"
 #GROUPNAME="$(basename "$(dirname "$(pwd)")" | cut -d_ -f2)"
+
+# --experimental: render against the local helm-charts checkout instead of the
+# published charts. Works on a copy of the app directory, so the worktree's
+# Chart.yaml, Chart.lock and charts/ stay untouched. Every dependency that exists
+# locally (generic-service = the helm-charts root, any other name = charts/<name>)
+# is pointed at it with file://, at the local version; the rest stay as pinned.
+if [ "$EXPERIMENTAL_HELM_CHART" = true ] && [ "$UNINSTALL" = false ]; then
+  helm_charts_dir="$(realpath "$SCRIPT_DIR/../../helm-charts")"
+  if [ ! -f "$helm_charts_dir/Chart.yaml" ]; then
+    echo "Error: --experimental needs the helm-charts repo at $helm_charts_dir" >&2
+    exit 1
+  fi
+  helm_charts_root="$(yq '.name' "$helm_charts_dir/Chart.yaml")"
+  work_dir="$(mktemp -d)"
+  trap 'rm -rf "$work_dir"' EXIT
+  cp -r . "$work_dir/app"
+  rm -rf "$work_dir/app/charts" "$work_dir/app/Chart.lock"
+  cd "$work_dir/app"
+  dep_count="$(yq '.dependencies | length' Chart.yaml)"
+  for ((i = 0; i < dep_count; i++)); do
+    dep_name="$(yq ".dependencies[$i].name" Chart.yaml)"
+    if [ "$dep_name" = "$helm_charts_root" ]; then
+      dep_dir="$helm_charts_dir"
+    elif [ -f "$helm_charts_dir/charts/$dep_name/Chart.yaml" ]; then
+      dep_dir="$helm_charts_dir/charts/$dep_name"
+    else
+      continue
+    fi
+    DEP_REPO="file://$dep_dir" DEP_VERSION="$(yq '.version' "$dep_dir/Chart.yaml")" \
+      yq -i ".dependencies[$i].repository = strenv(DEP_REPO) | .dependencies[$i].version = strenv(DEP_VERSION)" Chart.yaml
+    echo "   $dep_name -> $dep_dir" >&2
+  done
+fi
 
 # Values files, mirroring 04_apps_generator's discovery (templates/_scan.tpl), so a
 # local render and a promotion render layer the same files in the same order:
