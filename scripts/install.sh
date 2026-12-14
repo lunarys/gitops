@@ -10,6 +10,7 @@ ENVIRONMENT=""
 DRY_RUN=false
 TEMPLATE_ONLY=false
 UNINSTALL=false
+PREVIEW=false
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -35,6 +36,10 @@ while [[ $# -gt 0 ]]; do
       TEMPLATE_ONLY=true
       shift
       ;;
+    --preview)
+      PREVIEW=true
+      shift
+      ;;
     --uninstall)
       UNINSTALL=true
       shift
@@ -47,6 +52,7 @@ while [[ $# -gt 0 ]]; do
       echo "      --dry-run             Print the helm command that would be run (don't execute)"
       echo "      --experimental        Use the local ../helm-charts checkout for every dependency it has"
       echo "      --template            Render the Helm chart templates without installing"
+      echo "      --preview             Render without the private overlay: missing central values become placeholders"
       echo "      --uninstall           Uninstall the Helm release"
       echo "  -h, --help                Show this help message"
       echo ""
@@ -175,6 +181,20 @@ NAMESPACE="$APPNAME"
 if [ -f "settings.yaml" ]; then
   RELEASE_NAME="$(yq -r ".applicationName // \"$RELEASE_NAME\"" settings.yaml)"
   NAMESPACE="$(yq -r ".namespace // \"$RELEASE_NAME\"" settings.yaml)"
+fi
+
+# --preview: this render lacks the private overlay's _global values, so charts
+# that read central settings (generic-service's ingress presets) render
+# placeholders instead of failing. Skipped for apps that opt out of the overlay's
+# _global (settings.yaml overlay.global: false) -- their chart rejects `global`.
+if [ "$PREVIEW" = true ]; then
+  overlay_global="true"
+  if [ -f "settings.yaml" ]; then
+    overlay_global="$(yq -r '.overlay.global' settings.yaml)"
+  fi
+  if [ "$overlay_global" != "false" ]; then
+    values_file_option="$values_file_option --set global.baseSettings.preview=true"
+  fi
 fi
 
 if [ "$UNINSTALL" = true ]; then

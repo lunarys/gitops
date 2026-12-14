@@ -136,6 +136,11 @@ jobs:
             old_script=base/scripts/install.sh
           fi
 
+          # A base-side script from before --preview rejects unknown options; render
+          # that side without it rather than diffing against an error message.
+          old_preview=""
+          if grep -q -- '--preview)' "$old_script"; then old_preview="--preview"; fi
+
           # Per-app diff caps. GitHub rejects a comment body over 65536 chars, so
           # each app's diff is bounded to stay well under that on its own.
           MAX_DIFF_LINES=1000
@@ -151,9 +156,10 @@ jobs:
 
             # Render both sides; if stdout is empty (e.g. helm failed), fall back to stderr so
             # the error message shows up in the diff rather than silently producing no content.
-            bash "$new_script" --template --env "$ENVIRONMENT" -d "pr/$app_dir" > /tmp/new.yaml 2>/tmp/new-err.txt || true
+            # --preview: this public render has no private overlay (see install.sh).
+            bash "$new_script" --template --preview --env "$ENVIRONMENT" -d "pr/$app_dir" > /tmp/new.yaml 2>/tmp/new-err.txt || true
             [ -s /tmp/new.yaml ] || cat /tmp/new-err.txt > /tmp/new.yaml
-            bash "$old_script" --template --env "$ENVIRONMENT" -d "base/$app_dir" > /tmp/old.yaml 2>/tmp/old-err.txt || true
+            bash "$old_script" --template $old_preview --env "$ENVIRONMENT" -d "base/$app_dir" > /tmp/old.yaml 2>/tmp/old-err.txt || true
             [ -s /tmp/old.yaml ] || cat /tmp/old-err.txt > /tmp/old.yaml
 
             diff_output=$(diff -u /tmp/old.yaml /tmp/new.yaml || true)
