@@ -172,9 +172,9 @@ jobs:
 
             # Render both sides; if stdout is empty (e.g. helm failed), fall back to stderr so
             # the error message shows up in the diff rather than silently producing no content.
-            bash "$new_script" --template --env "$ENVIRONMENT" --include-all -d "pr/$app_dir"   $prefix_flag > /tmp/new.yaml 2>/tmp/new-err.txt || true
+            bash "$new_script" --template --env "$ENVIRONMENT" -d "pr/$app_dir"   $prefix_flag > /tmp/new.yaml 2>/tmp/new-err.txt || true
             [ -s /tmp/new.yaml ] || cat /tmp/new-err.txt > /tmp/new.yaml
-            bash "$old_script" --template --env "$ENVIRONMENT" --include-all -d "base/$app_dir" $prefix_flag > /tmp/old.yaml 2>/tmp/old-err.txt || true
+            bash "$old_script" --template --env "$ENVIRONMENT" -d "base/$app_dir" $prefix_flag > /tmp/old.yaml 2>/tmp/old-err.txt || true
             [ -s /tmp/old.yaml ] || cat /tmp/old-err.txt > /tmp/old.yaml
 
             diff_output=$(diff -u /tmp/old.yaml /tmp/new.yaml || true)

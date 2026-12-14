@@ -11,9 +11,6 @@ PREFIX=""
 DRY_RUN=false
 TEMPLATE_ONLY=false
 UNINSTALL=false
-INCLUDE_NETWORK=false
-INCLUDE_SECRETS=false
-INCLUDE_RESOURCES=false
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -47,24 +44,6 @@ while [[ $# -gt 0 ]]; do
       UNINSTALL=true
       shift
       ;;
-    --include-network)
-      INCLUDE_NETWORK=true
-      shift
-      ;;
-    --include-secrets)
-      INCLUDE_SECRETS=true
-      shift
-      ;;
-    --include-resources)
-      INCLUDE_RESOURCES=true
-      shift
-      ;;
-    --include-all)
-      INCLUDE_NETWORK=true
-      INCLUDE_SECRETS=true
-      INCLUDE_RESOURCES=true
-      shift
-      ;;
     -h|--help)
       echo "Usage: $0 [OPTIONS]"
       echo "Options:"
@@ -74,10 +53,6 @@ while [[ $# -gt 0 ]]; do
       echo "      --dry-run             Print the helm command that would be run (don't execute)"
       echo "      --template            Render the Helm chart templates without installing"
       echo "      --uninstall           Uninstall the Helm release"
-      echo "      --include-network     Also render/apply network.yaml via the networkpolicy chart"
-      echo "      --include-secrets     Also render/apply secrets.yaml via the externalsecrets chart"
-      echo "      --include-resources   Also render/apply raw manifests from resources/ and resources-{env}/"
-      echo "      --include-all         Shorthand for all three --include-* flags"
       echo "  -h, --help                Show this help message"
       echo ""
       echo "Examples:"
@@ -86,7 +61,6 @@ while [[ $# -gt 0 ]]; do
       echo "  $0 --env test"
       echo "  $0 --dry-run --env test"
       echo "  $0 --template --env test"
-      echo "  $0 --template --include-all --env prod"
       echo "  $0 -d apps/kyverno --prefix policy-reporter --env prod"
       echo "  $0 -d apps/kyverno --prefix policy-reporter --env prod --uninstall"
       exit 0
@@ -272,95 +246,4 @@ elif [ -f "Chart.yaml" ]; then
 else
   echo "Error: no Chart.yaml or app.yaml found in $(pwd)" >&2
   exit 1
-fi
-
-# Additional ArgoCD sources: --include-network, --include-secrets, --include-resources
-if [ "$INCLUDE_NETWORK" = true ] || [ "$INCLUDE_SECRETS" = true ] || [ "$INCLUDE_RESOURCES" = true ]; then
-  GLOBAL_VALUES="$SCRIPT_DIR/../03_apps/values.yaml"
-  if [ ! -f "$GLOBAL_VALUES" ]; then
-    echo "Warning: global values.yaml not found at $GLOBAL_VALUES, skipping additional sources" >&2
-  else
-    MAIN_HELM_REPO="$(yq ".mainHelmRepo" "$GLOBAL_VALUES")"
-
-    SIDECAR_DIR="."
-
-    if [ "$INCLUDE_NETWORK" = true ]; then
-      NETWORK_FILE="$SIDECAR_DIR/${PREFIX:+${PREFIX}-}network.yaml"
-      if [ -f "$NETWORK_FILE" ]; then
-        NETWORK_CHART="$(yq ".networkPolicyChart" "$GLOBAL_VALUES")"
-        _NETWORK_VERSION="$(yq ".version" "$NETWORK_FILE")"
-        if [ "$_NETWORK_VERSION" = "null" ] || [ -z "$_NETWORK_VERSION" ]; then
-          _NETWORK_VERSION="$(yq ".networkPolicyChartVersion" "$GLOBAL_VALUES")"
-        fi
-        NETWORK_LOCATION="${MAIN_HELM_REPO%/}/$NETWORK_CHART"
-        if [ "$UNINSTALL" = true ]; then
-          if [ "$DRY_RUN" = true ]; then
-            echo "helm uninstall \"$RELEASE_NAME-network\" --namespace \"$NAMESPACE\""
-          else
-            helm uninstall "$RELEASE_NAME-network" --namespace "$NAMESPACE" || true
-          fi
-        elif [ "$DRY_RUN" = true ]; then
-          echo "helm upgrade --install \"$RELEASE_NAME-network\" \"$NETWORK_LOCATION\" --version \"$_NETWORK_VERSION\" --namespace \"$NAMESPACE\" -f \"$NETWORK_FILE\""
-        elif [ "$TEMPLATE_ONLY" = true ]; then
-          helm template "$RELEASE_NAME" "$NETWORK_LOCATION" --version "$_NETWORK_VERSION" --namespace "$NAMESPACE" -f "$NETWORK_FILE"
-        else
-          helm upgrade --install "$RELEASE_NAME-network" "$NETWORK_LOCATION" --version "$_NETWORK_VERSION" --namespace "$NAMESPACE" -f "$NETWORK_FILE"
-        fi
-      fi
-    fi
-
-    if [ "$INCLUDE_SECRETS" = true ]; then
-      SECRETS_FILE="$SIDECAR_DIR/${PREFIX:+${PREFIX}-}secrets.yaml"
-      if [ -f "$SECRETS_FILE" ]; then
-        SECRETS_CHART="$(yq ".secretsChart" "$GLOBAL_VALUES")"
-        _SECRETS_VERSION="$(yq ".version" "$SECRETS_FILE")"
-        if [ "$_SECRETS_VERSION" = "null" ] || [ -z "$_SECRETS_VERSION" ]; then
-          _SECRETS_VERSION="$(yq ".secretsChartVersion" "$GLOBAL_VALUES")"
-        fi
-        SECRETS_LOCATION="${MAIN_HELM_REPO%/}/$SECRETS_CHART"
-        secrets_values="-f $SECRETS_FILE"
-        if [ -n "$ENVIRONMENT" ] && [ -f "$SIDECAR_DIR/${PREFIX:+${PREFIX}-}secrets-${ENVIRONMENT}.yaml" ]; then
-          secrets_values="$secrets_values -f $SIDECAR_DIR/${PREFIX:+${PREFIX}-}secrets-${ENVIRONMENT}.yaml"
-        fi
-        if [ "$UNINSTALL" = true ]; then
-          if [ "$DRY_RUN" = true ]; then
-            echo "helm uninstall \"$RELEASE_NAME-secrets\" --namespace \"$NAMESPACE\""
-          else
-            helm uninstall "$RELEASE_NAME-secrets" --namespace "$NAMESPACE" || true
-          fi
-        elif [ "$DRY_RUN" = true ]; then
-          echo "helm upgrade --install \"$RELEASE_NAME-secrets\" \"$SECRETS_LOCATION\" --version \"$_SECRETS_VERSION\" --skip-crds --namespace \"$NAMESPACE\" $secrets_values"
-        elif [ "$TEMPLATE_ONLY" = true ]; then
-          helm template "$RELEASE_NAME" "$SECRETS_LOCATION" --version "$_SECRETS_VERSION" --skip-crds --namespace "$NAMESPACE" $secrets_values
-        else
-          helm upgrade --install "$RELEASE_NAME-secrets" "$SECRETS_LOCATION" --version "$_SECRETS_VERSION" --skip-crds --namespace "$NAMESPACE" $secrets_values
-        fi
-      fi
-    fi
-
-    if [ "$INCLUDE_RESOURCES" = true ]; then
-      if [ "$UNINSTALL" = true ]; then
-        : # No-op: kubectl delete would require knowing resource types/names; handle manually
-      elif [ "$DRY_RUN" = true ]; then
-        if [ -d "$SIDECAR_DIR/resources" ]; then echo "kubectl apply -f $SIDECAR_DIR/resources/"; fi
-        if [ -n "$ENVIRONMENT" ] && [ -d "$SIDECAR_DIR/resources-${ENVIRONMENT}" ]; then
-          echo "kubectl apply -f \"$SIDECAR_DIR/resources-${ENVIRONMENT}/\""
-        fi
-      elif [ "$TEMPLATE_ONLY" = true ]; then
-        # Each file as its own document: a bare cat runs the last document of one file
-        # into the first of the next, and the diff silently loses objects.
-        if [ -d "$SIDECAR_DIR/resources" ]; then
-          for f in "$SIDECAR_DIR/resources/"*.yaml; do [ -f "$f" ] && { echo "---"; cat "$f"; echo; }; done
-        fi
-        if [ -n "$ENVIRONMENT" ] && [ -d "$SIDECAR_DIR/resources-${ENVIRONMENT}" ]; then
-          for f in "$SIDECAR_DIR/resources-${ENVIRONMENT}/"*.yaml; do [ -f "$f" ] && { echo "---"; cat "$f"; echo; }; done
-        fi
-      else
-        if [ -d "$SIDECAR_DIR/resources" ]; then kubectl apply -f "$SIDECAR_DIR/resources/"; fi
-        if [ -n "$ENVIRONMENT" ] && [ -d "$SIDECAR_DIR/resources-${ENVIRONMENT}" ]; then
-          kubectl apply -f "$SIDECAR_DIR/resources-${ENVIRONMENT}/"
-        fi
-      fi
-    fi
-  fi
 fi
