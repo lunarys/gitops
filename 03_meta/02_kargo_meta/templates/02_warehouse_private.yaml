@@ -35,8 +35,7 @@ spec:
         includePaths:
           # Inside apps/, not the repo root: the scanner reads
           # {appsDir}/apps-<env>.yaml after appRoot's contents are copied
-          # into appsDir. Doesn't exist yet -- part of the app.yaml ->
-          # Chart.yaml conversion prerequisite.
+          # into appsDir.
           - apps/apps-test.yaml
           - apps/apps-prod.yaml
           # Chart.yaml, settings.yaml and the values file names, per app.
