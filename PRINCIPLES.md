@@ -65,10 +65,10 @@ Each cross-cutting concern lives in its own file when deploying external Helm ch
 
 | File | Concern |
 |------|---------|
-| `app.yaml` / `Chart.yaml` | Chart definition |
+| `Chart.yaml` | Chart definition |
 | `values.yaml` | Non-sensitive configuration |
-| `secrets.yaml` | Secret references (Bitwarden UUIDs) |
-| `network.yaml` | Network policies |
+| `values-secrets.part.yaml` | Secret references (Bitwarden UUIDs) |
+| `values-network.part.yaml` | Network policies |
 | `resources[-env]/` | Environment-specific K8s manifests |
 
 When using the `generic-service` chart, secrets and network policy can be configured directly

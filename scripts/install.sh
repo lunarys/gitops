@@ -7,7 +7,6 @@ PPD="$(pwd)"
 # Default values
 DIRECTORY="."
 ENVIRONMENT=""
-PREFIX=""
 DRY_RUN=false
 TEMPLATE_ONLY=false
 UNINSTALL=false
@@ -21,10 +20,6 @@ while [[ $# -gt 0 ]]; do
       ;;
     -e|--env|--environment)
       ENVIRONMENT="$2"
-      shift 2
-      ;;
-    -p|--prefix)
-      PREFIX="$2"
       shift 2
       ;;
     --dry-run)
@@ -47,9 +42,8 @@ while [[ $# -gt 0 ]]; do
     -h|--help)
       echo "Usage: $0 [OPTIONS]"
       echo "Options:"
-      echo "  -d, --directory DIR       App directory: Chart.yaml or app.yaml (default: current directory)"
+      echo "  -d, --directory DIR       App directory with a Chart.yaml (default: current directory)"
       echo "  -e, --env ENVIRONMENT     Environment (test, prod, dev, etc.)"
-      echo "  -p, --prefix PREFIX       App file prefix for multi-app directories (e.g. policy-reporter)"
       echo "      --dry-run             Print the helm command that would be run (don't execute)"
       echo "      --template            Render the Helm chart templates without installing"
       echo "      --uninstall           Uninstall the Helm release"
@@ -61,8 +55,7 @@ while [[ $# -gt 0 ]]; do
       echo "  $0 --env test"
       echo "  $0 --dry-run --env test"
       echo "  $0 --template --env test"
-      echo "  $0 -d apps/kyverno --prefix policy-reporter --env prod"
-      echo "  $0 -d apps/kyverno --prefix policy-reporter --env prod --uninstall"
+      echo "  $0 -d 05_apps/jellyfin --env prod --uninstall"
       exit 0
       ;;
     *)
@@ -73,17 +66,20 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-APPFILE="${PREFIX:+${PREFIX}-}app.yaml"
-
 cd "$DIRECTORY"
+
+if [ ! -f "Chart.yaml" ]; then
+  echo "Error: no Chart.yaml found in $(pwd)" >&2
+  exit 1
+fi
 
 # Check if environment is set, if not ask for confirmation (skip for uninstall)
 if [ "$UNINSTALL" = false ] && [ -z "$ENVIRONMENT" ]; then
   echo "⚠️  No environment specified. This will install using only base values.yaml"
   echo "Available environment files in this directory:"
-  for values_file in ${PREFIX:+${PREFIX}-}values-*.yaml; do
+  for values_file in values-*.yaml; do
     if [ -f "$values_file" ]; then
-      env_name=$(basename "$values_file" .yaml | sed "s/${PREFIX:+${PREFIX}-}values-//")
+      env_name=$(basename "$values_file" .yaml | sed "s/values-//")
       echo "  - $env_name (use --env $env_name)"
     fi
   done
@@ -130,120 +126,38 @@ discover_values() {
 
 # Build values file options (use relative paths since we've already cd'd into DIRECTORY)
 values_file_option=""
-if [ -n "$PREFIX" ]; then
-  # Multi-app directories (<prefix>-app.yaml) predate fragments: base and environment only.
-  if [ -f "${PREFIX}-values.yaml" ]; then
-    values_file_option="$values_file_option -f ${PREFIX}-values.yaml"
-  fi
-  if [ -n "$ENVIRONMENT" ] && [ -f "${PREFIX}-values-${ENVIRONMENT}.yaml" ]; then
-    values_file_option="$values_file_option -f ${PREFIX}-values-${ENVIRONMENT}.yaml"
-  fi
-else
-  for f in $(discover_values . "$ENVIRONMENT"); do
-    values_file_option="$values_file_option -f $f"
-  done
-fi
+for f in $(discover_values . "$ENVIRONMENT"); do
+  values_file_option="$values_file_option -f $f"
+done
 
 if [ -n "$ENVIRONMENT" ]; then
   export KUBECONFIG="$HOME/.kube/config-$ENVIRONMENT"
 fi
 
-if [ -f "$APPFILE" ]; then
-  # External chart referenced via app.yaml
-  CHART="$(yq ".helm.chart" "$APPFILE")"
-  VERSION="$(yq ".helm.version" "$APPFILE")"
-  REPOSITORY="$(yq ".helm.repo" "$APPFILE")"
-  if [ "$REPOSITORY" = "null" ] || [ -z "$REPOSITORY" ]; then
-    REPOSITORY="oci://ghcr.io/lunarys/charts"
-  fi
+# Named like the generator names it: settings.yaml applicationName / namespace,
+# else the directory.
+RELEASE_NAME="$APPNAME"
+NAMESPACE="$APPNAME"
+if [ -f "settings.yaml" ]; then
+  RELEASE_NAME="$(yq -r ".applicationName // \"$RELEASE_NAME\"" settings.yaml)"
+  NAMESPACE="$(yq -r ".namespace // \"$RELEASE_NAME\"" settings.yaml)"
+fi
 
-  # Check for argo settings and use them if available
-  ARGO_NAMESPACE="$(yq ".argo.namespace" "$APPFILE")"
-  ARGO_APPNAME="$(yq ".argo.appName" "$APPFILE")"
-
-  # Use argo settings if they exist, otherwise use defaults
-  if [ "$ARGO_NAMESPACE" != "null" ] && [ -n "$ARGO_NAMESPACE" ]; then
-    NAMESPACE="$ARGO_NAMESPACE"
-  else
-    NAMESPACE="$APPNAME"
-  fi
-  if [ "$ARGO_APPNAME" != "null" ] && [ -n "$ARGO_APPNAME" ]; then
-    RELEASE_NAME="$ARGO_APPNAME"
-  elif [ -n "$PREFIX" ]; then
-    RELEASE_NAME="$PREFIX"
-  else
-    RELEASE_NAME="$APPNAME"
-  fi
-
-  if [ "$EXPERIMENTAL_HELM_CHART" == "true" ]; then
-    helm_charts_dir="$(realpath "$SCRIPT_DIR/../../helm-charts")"
-    subchart_dir="$helm_charts_dir/charts/$CHART"
-    if [ -d "$subchart_dir" ]; then
-      location="$subchart_dir"
-    else
-      location="$helm_charts_dir"
-      values_file_option="-f $helm_charts_dir/values.yaml $values_file_option"
-    fi
-  elif grep -q "^oci://" <<< "$REPOSITORY"; then
-    location="${REPOSITORY%/}/$CHART"
-  else
-    location="--repo ${REPOSITORY%/} $CHART"
-  fi
-
-  # --version is invalid for local directory paths (experimental mode)
-  version_flag="--version $VERSION"
-  if [ "$EXPERIMENTAL_HELM_CHART" == "true" ]; then
-    version_flag=""
-  fi
-
-  if [ "$UNINSTALL" = true ]; then
-    if [ "$DRY_RUN" = true ]; then
-      echo "Dry run mode - would execute:"
-      echo "helm uninstall \"$RELEASE_NAME\" --namespace \"$NAMESPACE\""
-    else
-      helm uninstall "$RELEASE_NAME" --namespace "$NAMESPACE"
-    fi
-  elif [ "$DRY_RUN" = true ]; then
+if [ "$UNINSTALL" = true ]; then
+  if [ "$DRY_RUN" = true ]; then
     echo "Dry run mode - would execute:"
-    echo "helm upgrade --install \"$RELEASE_NAME\" $location $version_flag --create-namespace --namespace \"$NAMESPACE\" $values_file_option"
-  elif [ "$TEMPLATE_ONLY" = true ]; then
-    helm template "$RELEASE_NAME" $location $version_flag --skip-tests --namespace "$NAMESPACE" $values_file_option
+    echo "helm uninstall \"$RELEASE_NAME\" --namespace \"$NAMESPACE\""
   else
-    helm upgrade --install "$RELEASE_NAME" $location $version_flag --create-namespace --namespace "$NAMESPACE" $values_file_option
+    helm uninstall "$RELEASE_NAME" --namespace "$NAMESPACE"
   fi
-
-elif [ -f "Chart.yaml" ]; then
-  # Local Helm chart: the directory itself. Named like the generator names it:
-  # settings.yaml applicationName / namespace, else the directory.
-  RELEASE_NAME="${PREFIX:-$APPNAME}"
-  if [ -z "$PREFIX" ] && [ -f "settings.yaml" ]; then
-    RELEASE_NAME="$(yq -r ".applicationName // \"$RELEASE_NAME\"" settings.yaml)"
-  fi
-  NAMESPACE="$RELEASE_NAME"
-  if [ -z "$PREFIX" ] && [ -f "settings.yaml" ]; then
-    NAMESPACE="$(yq -r ".namespace // \"$NAMESPACE\"" settings.yaml)"
-  fi
-
-  if [ "$UNINSTALL" = true ]; then
-    if [ "$DRY_RUN" = true ]; then
-      echo "Dry run mode - would execute:"
-      echo "helm uninstall \"$RELEASE_NAME\" --namespace \"$NAMESPACE\""
-    else
-      helm uninstall "$RELEASE_NAME" --namespace "$NAMESPACE"
-    fi
-  elif [ "$DRY_RUN" = true ]; then
-    echo "Dry run mode - would execute:"
-    echo "helm dependency build ."
-    echo "helm upgrade --install \"$RELEASE_NAME\" . --create-namespace --namespace \"$NAMESPACE\" $values_file_option"
-  elif [ "$TEMPLATE_ONLY" = true ]; then
-    { helm dependency build . 2>/dev/null || helm dependency update .; } >&2
-    helm template "$RELEASE_NAME" . --skip-tests --namespace "$NAMESPACE" $values_file_option
-  else
-    helm dependency build . 2>/dev/null || helm dependency update .
-    helm upgrade --install "$RELEASE_NAME" . --create-namespace --namespace "$NAMESPACE" $values_file_option
-  fi
-
+elif [ "$DRY_RUN" = true ]; then
+  echo "Dry run mode - would execute:"
+  echo "helm dependency build ."
+  echo "helm upgrade --install \"$RELEASE_NAME\" . --create-namespace --namespace \"$NAMESPACE\" $values_file_option"
+elif [ "$TEMPLATE_ONLY" = true ]; then
+  { helm dependency build . 2>/dev/null || helm dependency update .; } >&2
+  helm template "$RELEASE_NAME" . --skip-tests --namespace "$NAMESPACE" $values_file_option
 else
-  echo "Error: no Chart.yaml or app.yaml found in $(pwd)" >&2
-  exit 1
+  helm dependency build . 2>/dev/null || helm dependency update .
+  helm upgrade --install "$RELEASE_NAME" . --create-namespace --namespace "$NAMESPACE" $values_file_option
 fi
