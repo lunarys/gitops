@@ -3,8 +3,6 @@ adguard-home:
   # https://github.com/bjw-s-labs/helm-charts
   ingress:
     host: <overwrite>
-    accessControl:
-      externalAccessAllowed: false
 
 
   image:

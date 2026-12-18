@@ -10,8 +10,6 @@ pgadmin:
 
   ingress:
     host: <overwrite>
-    accessControl:
-      externalAccessAllowed: false
 
   service:
     targetPort: 5050

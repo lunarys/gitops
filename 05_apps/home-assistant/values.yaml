@@ -1,8 +1,6 @@
 home-assistant:
   ingress:
     host: hass.svc.elda
-    accessControl:
-      externalAccessAllowed: false
 
     # currently, direct the ingress to the other service,
     # that has all ports on the same external IP
