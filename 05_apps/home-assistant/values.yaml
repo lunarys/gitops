@@ -38,7 +38,7 @@ home-assistant:
   longhornstorage:
     volumes:
       config:
-        size: 500Mi
+        size: 10Gi
         variant: retain
         pvName: "pvc-a2448f0d-74d1-446b-b28c-d0f1a374f81b"
         mount:
