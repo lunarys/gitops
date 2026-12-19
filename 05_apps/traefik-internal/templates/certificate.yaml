@@ -1,0 +1,17 @@
+{{- $p := include "gw-preset.preset" . | fromYaml }}
+{{- if $p }}
+# One wildcard for every route on this Gateway. A wildcard covers exactly one
+# label: <x>.<suffix>, not <y>.<x>.<suffix>.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $p.gateway.name }}-wildcard
+  namespace: {{ $p.gateway.namespace }}
+spec:
+  secretName: {{ $p.gateway.name }}-wildcard-cert
+  dnsNames:
+    - {{ printf "*.%s" $p.suffix | quote }}
+  issuerRef:
+    kind: ClusterIssuer
+    name: {{ $p.gateway.issuer }}
+{{- end }}

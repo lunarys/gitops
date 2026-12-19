@@ -105,3 +105,12 @@ traefik:
 
 autoscale:
   enabled: false
+
+# -- httpRoute preset this app's Gateway serves (global.baseSettings.httpRoute
+# .presets, from the private overlay); name, namespace, hostname and issuer
+# come from it. Empty: no Gateway (see values-test.yaml). The templates are
+# copies of 05_apps/traefik-internal's; keep them in step.
+servesPreset: external
+
+# -- GatewayClass of this traefik instance (rendered by the traefik subchart).
+gatewayClassName: traefik-external

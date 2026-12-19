@@ -1,0 +1,31 @@
+{{- $p := include "gw-preset.preset" . | fromYaml }}
+{{- if $p }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ $p.gateway.name }}
+  namespace: {{ $p.gateway.namespace }}
+spec:
+  gatewayClassName: {{ required "gatewayClassName is required" .Values.gatewayClassName }}
+  listeners:
+    # Ports are traefik's entrypoint ports (web 8000, websecure 8443), not the
+    # Service ports.
+    - name: web
+      port: 8000
+      protocol: HTTP
+      hostname: {{ printf "*.%s" $p.suffix | quote }}
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: {{ $p.gateway.sectionName }}
+      port: 8443
+      protocol: HTTPS
+      hostname: {{ printf "*.%s" $p.suffix | quote }}
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ $p.gateway.name }}-wildcard-cert
+{{- end }}

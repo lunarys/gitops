@@ -16,3 +16,6 @@ traefik:
     type: LoadBalancer
     annotations:
       lbipam.cilium.io/ips: "10.0.6.201"
+
+# No external Gateway on test (no external domain there).
+servesPreset: ""

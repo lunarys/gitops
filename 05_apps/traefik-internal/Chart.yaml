@@ -1,0 +1,5 @@
+apiVersion: v2
+name: traefik-internal
+description: Gateway API entry point of the internal traefik instance (Gateway, wildcard Certificate, HTTP->HTTPS redirect)
+type: application
+version: 0.1.0

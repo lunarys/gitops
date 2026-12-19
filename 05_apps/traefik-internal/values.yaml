@@ -1,0 +1,10 @@
+# -- httpRoute preset this Gateway serves (global.baseSettings.httpRoute.presets,
+# from the private overlay). The Gateway's name, namespace, listener hostname
+# (*.<suffix>), certificate issuer and listener all come from the preset, so
+# the Gateway and the routes attaching to it cannot disagree. Empty: render
+# nothing.
+servesPreset: internal
+
+# -- GatewayClass of the traefik instance that programs this Gateway
+# (rendered by 02_bootstrap/03_traefik).
+gatewayClassName: traefik-internal

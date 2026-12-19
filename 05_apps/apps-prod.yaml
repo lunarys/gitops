@@ -18,6 +18,7 @@ enabled:
   - crowdsec
   - crowdsec-web-ui
   - traefik-external
+  - traefik-internal  # Gateway API: internal Gateway + wildcard (prod only for now)
   - cloudnative-pg-operator
   - cloudnative-pg-barman-cloud
   - cloudnative-pg-postgresdb

@@ -1,0 +1,25 @@
+{{- $p := include "gw-preset.preset" . | fromYaml }}
+{{- if $p }}
+# Catch-all HTTP -> HTTPS for every host on this Gateway. Deliberately not an
+# entrypoint-wide redirect: that would also hit the Ingresses' HTTP01
+# challenges on port 80. A route for an exact host on the web listener still
+# takes precedence over this wildcard one.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $p.gateway.name }}-https-redirect
+  namespace: {{ $p.gateway.namespace }}
+spec:
+  parentRefs:
+    - name: {{ $p.gateway.name }}
+      namespace: {{ $p.gateway.namespace }}
+      sectionName: web
+  hostnames:
+    - {{ printf "*.%s" $p.suffix | quote }}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+{{- end }}
