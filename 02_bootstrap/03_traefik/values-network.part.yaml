@@ -2,8 +2,20 @@ networkpolicy:
   preset:
     namespaceIsolation: true
     ingress:
-      fromLocalSubnet: true
+      # The LAN only reaches the entrypoints, not the traefik port (8080,
+      # dashboard/API/ping) on the pod IPs; the dashboard is routed through the
+      # internal Gateway instead. Same CIDRs as the preset's fromLocalSubnet.
+      fromLocalSubnet: false
       rules:
+        - fromCIDR:
+            - 10.0.0.0/20
+            - fda0:f54f:5876::/48
+          toPorts:
+            - ports:
+                - port: "8000"
+                  protocol: TCP
+                - port: "8443"
+                  protocol: TCP
         - fromEndpoints:
             - matchLabels:
                 io.kubernetes.pod.namespace: cert-manager  # certificate issuance: self-check for ACME challenge response

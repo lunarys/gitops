@@ -6,6 +6,12 @@ Gateway API entry point of the internal traefik instance (`02_bootstrap/03_traef
   `*.<suffix>`, open to routes from all namespaces
 - the wildcard `Certificate` for `*.<suffix>` the HTTPS listener serves
 - a catch-all `HTTPRoute` redirecting HTTP to HTTPS
+- an `HTTPRoute` per traefik dashboard (`dashboards`), as `<host>.<suffix>`,
+  rendered into the instance's namespace (`additionalNamespaces` in
+  `settings.yaml`). Both instances serve their dashboard on port 8080 only,
+  through an extra ClusterIP Service; this Gateway is the only route to
+  either of them. No authentication yet: the entrypoint allowlist limits
+  access to the LAN and the cluster.
 
 Nothing is configured here directly. The app serves one httpRoute preset
 (`servesPreset`, from `global.baseSettings.httpRoute.presets` in the private

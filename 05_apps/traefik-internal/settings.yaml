@@ -1,0 +1,5 @@
+# -- The dashboard HTTPRoutes (values.yaml dashboards) live next to their
+# backend Services, in the traefik instances' namespaces.
+additionalNamespaces:
+  - traefik
+  - traefik-external
