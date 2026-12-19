@@ -17,6 +17,7 @@ enabled:
   #- policy-reporter
   - crowdsec
   - crowdsec-web-ui
+  - gateway-api-crds  # Gateway API CRDs; before traefik-external/-internal
   - traefik-external
   - traefik-internal  # Gateway API: internal Gateway + wildcard (prod only for now)
   - cloudnative-pg-operator

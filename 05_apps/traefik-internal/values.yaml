@@ -5,6 +5,10 @@
 # nothing.
 servesPreset: internal
 
-# -- GatewayClass of the traefik instance that programs this Gateway
-# (rendered by 02_bootstrap/03_traefik).
+# -- GatewayClass of the internal traefik instance, rendered by this app
+# (templates/gatewayclass.yaml).
 gatewayClassName: traefik-internal
+
+# -- Value of the custom.gateway/instance label on the GatewayClass; must match
+# providers.kubernetesGateway.labelSelector in 02_bootstrap/03_traefik.
+instanceLabel: internal

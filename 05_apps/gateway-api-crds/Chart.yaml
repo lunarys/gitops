@@ -1,0 +1,15 @@
+apiVersion: v2
+name: gateway-api-crds
+description: Gateway API CRDs (standard channel), independent of any controller
+type: application
+version: 0.1.0
+
+dependencies:
+  # The traefik chart no longer ships the Gateway API CRDs (and traefik-crds is
+  # deprecated). Envoy Gateway's CRD chart packages upstream's bundles; only
+  # the standard channel is enabled in values.yaml. On a bump, check that the
+  # Gateway API version it ships matches the one the traefik chart's README
+  # names.
+  - name: gateway-crds-helm
+    version: 1.10.1
+    repository: oci://docker.io/envoyproxy

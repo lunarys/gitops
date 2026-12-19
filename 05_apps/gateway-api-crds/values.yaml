@@ -1,0 +1,11 @@
+# Standard channel only; envoyGateway would add Envoy's own CRDs. The upstream
+# bundle also ships the ValidatingAdmissionPolicy
+# safe-upgrades.gateway.networking.k8s.io, which rejects experimental CRDs on
+# top of standard ones and any Gateway API CRDs older than v1.5.0.
+gateway-crds-helm:
+  crds:
+    gatewayAPI:
+      enabled: true
+      channel: standard
+    envoyGateway:
+      enabled: false

@@ -34,13 +34,11 @@ traefik:
     dashboard:
       enabled: false
 
-  # The GatewayClass is rendered here; the Gateway itself lives in
-  # 05_apps/traefik-internal (it needs the domain from the private overlay).
+  # No Gateway API objects here: CRDs (05_apps/gateway-api-crds), GatewayClass
+  # and Gateway (05_apps/traefik-internal) are applied by Argo only. Without
+  # the CRDs the gateway provider just waits; the other providers keep working.
   gatewayClass:
-    enabled: true
-    name: traefik-internal
-    labels:
-      custom.gateway/instance: internal
+    enabled: false
 
   gateway:
     enabled: false
@@ -73,15 +71,3 @@ traefik:
   accessLog:
     enabled: true
     format: json      
-
-# Gateway API CRDs, standard channel only; envoyGateway would add Envoy's own
-# CRDs. The upstream bundle also ships the ValidatingAdmissionPolicy
-# safe-upgrades.gateway.networking.k8s.io, which rejects experimental CRDs on
-# top of standard ones and any Gateway API CRDs older than v1.5.0.
-gateway-crds-helm:
-  crds:
-    gatewayAPI:
-      enabled: true
-      channel: standard
-    envoyGateway:
-      enabled: false

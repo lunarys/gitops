@@ -12,6 +12,7 @@ enabled:
   #- policy-reporter
   - crowdsec
   - crowdsec-web-ui
+  - gateway-api-crds  # Gateway API CRDs; before traefik-external/-internal
   - traefik-external  # its bouncer middleware blocks everything while crowdsec is off
 
   - cloudnative-pg-operator
