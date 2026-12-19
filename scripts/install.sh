@@ -11,6 +11,7 @@ DRY_RUN=false
 TEMPLATE_ONLY=false
 UNINSTALL=false
 PREVIEW=false
+OVERLAY=""
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -36,6 +37,10 @@ while [[ $# -gt 0 ]]; do
       TEMPLATE_ONLY=true
       shift
       ;;
+    --overlay)
+      OVERLAY="$2"
+      shift 2
+      ;;
     --preview)
       PREVIEW=true
       shift
@@ -52,6 +57,7 @@ while [[ $# -gt 0 ]]; do
       echo "      --dry-run             Print the helm command that would be run (don't execute)"
       echo "      --experimental        Use the local ../helm-charts checkout for every dependency it has"
       echo "      --template            Render the Helm chart templates without installing"
+      echo "      --overlay DIR         Layer the private overlay (the directory holding _global/ and <app>/)"
       echo "      --preview             Render without the private overlay: missing central values become placeholders"
       echo "      --uninstall           Uninstall the Helm release"
       echo "  -h, --help                Show this help message"
@@ -63,6 +69,7 @@ while [[ $# -gt 0 ]]; do
       echo "  $0 --dry-run --env test"
       echo "  $0 --template --env test"
       echo "  $0 -d 05_apps/jellyfin --env prod --uninstall"
+      echo "  $0 -d 05_apps/traefik-internal --env prod --overlay ../gitops-private/overlay"
       exit 0
       ;;
     *)
@@ -72,6 +79,15 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+# Resolved before the cd below, so a relative path means relative to the caller.
+if [ -n "$OVERLAY" ]; then
+  if [ ! -d "$OVERLAY" ]; then
+    echo "Error: overlay directory $OVERLAY not found" >&2
+    exit 1
+  fi
+  OVERLAY="$(realpath "$OVERLAY")"
+fi
 
 cd "$DIRECTORY"
 
@@ -164,9 +180,30 @@ discover_values() {
   done
 }
 
+# --overlay: layered like 04_apps_generator's Stages (templates/_kargo_stages.tpl):
+# the overlay's _global, the app's own files, the overlay's <name>/ -- base before
+# env within each. _global is skipped for apps with settings.yaml
+# overlay.global: false; <name> is applicationName, else the directory (prefix kept).
+overlay_global_files=""
+overlay_app_files=""
+if [ -n "$OVERLAY" ]; then
+  overlay_name="$DIRNAME"
+  use_global="true"
+  if [ -f "settings.yaml" ]; then
+    overlay_name="$(yq -r ".applicationName // \"$DIRNAME\"" settings.yaml)"
+    use_global="$(yq -r '.overlay.global' settings.yaml)"
+  fi
+  if [ "$use_global" != "false" ]; then
+    overlay_global_files="$(discover_values "$OVERLAY/_global" "$ENVIRONMENT")"
+  fi
+  if [ -d "$OVERLAY/$overlay_name" ]; then
+    overlay_app_files="$(discover_values "$OVERLAY/$overlay_name" "$ENVIRONMENT")"
+  fi
+fi
+
 # Build values file options (use relative paths since we've already cd'd into DIRECTORY)
 values_file_option=""
-for f in $(discover_values . "$ENVIRONMENT"); do
+for f in $overlay_global_files $(discover_values . "$ENVIRONMENT") $overlay_app_files; do
   values_file_option="$values_file_option -f $f"
 done
 
