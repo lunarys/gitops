@@ -4,25 +4,13 @@ networkpolicy:
     ingress:
       # The LAN only reaches the entrypoints, not the traefik port (8080,
       # dashboard/API/ping) on the pod IPs; the dashboard is routed through the
-      # internal Gateway instead. Same CIDRs as the preset's fromLocalSubnet.
-      fromLocalSubnet: false
+      # internal Gateway instead.
+      fromLocalSubnet:
+        ports: [8000, 8443]
+      fromNamespaces:
+        - namespace: traefik  # dashboard, routed by the internal traefik
+          ports: [8080]
       rules:
-        - fromCIDR:
-            - 10.0.0.0/20
-            - fda0:f54f:5876::/48
-          toPorts:
-            - ports:
-                - port: "8000"
-                  protocol: TCP
-                - port: "8443"
-                  protocol: TCP
-        - fromEndpoints:
-            - matchLabels:
-                io.kubernetes.pod.namespace: traefik  # dashboard, routed by the internal traefik
-          toPorts:
-            - ports:
-                - port: "8080"
-                  protocol: TCP
         - fromEntities:
             - world
           toPorts:
