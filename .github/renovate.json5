@@ -21,9 +21,11 @@
             // nothing against [doc] -- so `$.` anchors it. The second form is
             // the one that matters now: every Chart.yaml wrapper nests its
             // values under the dependency alias (`<alias>.image`).
+            // `digest` (generic-service image.digest) is optional: without it
+            // the field is undefined and dropped, so the tag is updated alone.
             matchStrings: [
-                "image.{\"depName\": name, \"currentValue\": tag}",
-                "$.*.image.{\"depName\": name, \"currentValue\": tag}"
+                "image.{\"depName\": name, \"currentValue\": tag, \"currentDigest\": digest}",
+                "$.*.image.{\"depName\": name, \"currentValue\": tag, \"currentDigest\": digest}"
             ],
             datasourceTemplate: "docker"
         }
