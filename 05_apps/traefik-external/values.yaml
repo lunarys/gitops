@@ -49,6 +49,17 @@ traefik:
     dashboard:
       enabled: false
 
+  # The GatewayClass is rendered by the traefik chart; the Gateway comes from
+  # this app's own templates (it derives its hostname from the private overlay).
+  gatewayClass:
+    enabled: true
+    name: traefik-external
+    labels:
+      custom.gateway/instance: external
+
+  gateway:
+    enabled: false
+
   api:
     dashboard: false  # enabled in values-test.yaml
     insecure: false
@@ -71,6 +82,12 @@ traefik:
     kubernetesCRD:
       # this is required to configure traefik based on its crds, e.g. also Middlewares
       enabled: true
+
+    kubernetesGateway:
+      enabled: true
+      # Both traefik instances register the same (hard-coded) controllerName, so
+      # each one only picks up GatewayClasses carrying its own label.
+      labelSelector: "custom.gateway/instance=external"
 
     kubernetesIngress:
       enabled: true
