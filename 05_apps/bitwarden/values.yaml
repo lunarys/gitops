@@ -1,11 +1,9 @@
 external-secrets:
   fullnameOverride : "external-secrets"
 
-# Bitwarden CLI in `bw serve` mode: the HTTP backend of the bitwarden-*
-# ClusterSecretStores (resources/05_bitwarden_secret-stores.yaml).
+# Backend of the bitwarden-* ClusterSecretStores (resources/).
 bitwarden-cli:
-  # Service and Deployment are named `bitwarden-cli`: the ClusterSecretStore
-  # webhook URLs point at http://bitwarden-cli:8087.
+  # The ClusterSecretStores call http://bitwarden-cli:8087.
   nameOverride: bitwarden-cli
 
   image:
@@ -27,8 +25,7 @@ bitwarden-cli:
       type: Recreate
 
   env:
-    # The image has no USER and expects to run as root; the chart's security
-    # preset runs it as UID 1000, so bw's data dir needs a writable HOME.
+    # bw writes its data under $HOME; the pod runs as non-root.
     HOME: /tmp
     BW_HOST:
       valueFrom:
@@ -51,9 +48,8 @@ bitwarden-cli:
           name: bitwarden-cli
           key: BW_PASSWORD
 
-  # Doubles as the periodic vault sync. Raw override: the structured form has
-  # no timeoutSeconds, and a forced sync can exceed the 1s default.
-  # The chart has no startupProbe; initialDelaySeconds covers login + unlock.
+  # Also triggers the periodic vault sync. Override, because the structured
+  # form has no timeoutSeconds.
   livenessProbe:
     enabled: true
     override:
@@ -80,19 +76,17 @@ bitwarden-cli:
   networkpolicy:
     enabled: true
     preset:
-      # Explicit: the preset's chart selector is evaluated in the networkpolicy
-      # subchart's scope and does not see this alias's nameOverride.
+      # Explicit, because the preset's chart selector ignores nameOverride.
       endpointSelector:
         matchLabels:
           app.kubernetes.io/name: bitwarden-cli
           app.kubernetes.io/instance: bitwarden
-      # Off: would admit/allow every pod in the namespace (incl. the ESO
-      # webhook and cert-controller), in both directions.
+      # Would allow all pods in the namespace, both directions.
       namespaceIsolation: false
       ingress:
         fromIngressController: false
         rules:
-          # Only the ESO controller resolves the webhook ClusterSecretStores.
+          # ESO controller only.
           - fromEndpoints:
               - matchLabels:
                   app.kubernetes.io/name: external-secrets
@@ -102,13 +96,14 @@ bitwarden-cli:
                   - port: "8087"
                     protocol: TCP
       egress:
-        # toKubeDns stays on (default): toFQDNs needs Cilium's DNS proxy.
+        # toFQDNs relies on the default toKubeDns rule.
         rules:
           - toFQDNs:
-              # BW_HOST, plus the API and identity hosts of the EU cloud region.
+              # BW_HOST
               - matchName: vault.bitwarden.eu
-              - matchName: api.bitwarden.eu
-              - matchName: identity.bitwarden.eu
+              # Fetched at startup before BW_HOST is applied; when blocked,
+              # startup waits for the connection to time out.
+              - matchName: api.bitwarden.com
             toPorts:
               - ports:
                   - port: "443"
