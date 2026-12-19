@@ -2,3 +2,7 @@
 # order); the app itself is just "traefik". Namespace already matches the
 # name (install.sh: NAMESPACE='traefik'), no override needed.
 applicationName: traefik
+# -- Render the CRDs: traefik's own (traefik.io, from the chart's crds/) and the
+# Gateway API CRDs (templates of gateway-crds-helm). This app is their only
+# owner; traefik-external keeps skipCrds: true.
+skipCrds: false

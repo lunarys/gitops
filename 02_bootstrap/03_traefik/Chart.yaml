@@ -31,3 +31,11 @@ dependencies:
   - name: networkpolicy
     version: 5.1.0
     repository: oci://ghcr.io/lunarys/charts
+
+  # Gateway API CRDs (the traefik chart stopped shipping them; traefik-crds is
+  # deprecated). Envoy Gateway's CRD chart packages upstream's bundles; only the
+  # standard channel is enabled in values.yaml. On a bump, check that the
+  # Gateway API version it ships matches the one the traefik chart's README names.
+  - name: gateway-crds-helm
+    version: 1.10.1
+    repository: oci://docker.io/envoyproxy

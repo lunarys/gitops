@@ -34,6 +34,17 @@ traefik:
     dashboard:
       enabled: false
 
+  # The GatewayClass is rendered here; the Gateway itself lives in
+  # 05_apps/traefik-internal (it needs the domain from the private overlay).
+  gatewayClass:
+    enabled: true
+    name: traefik-internal
+    labels:
+      custom.gateway/instance: internal
+
+  gateway:
+    enabled: false
+
   api:
     dashboard: false  # enabled in values-test.yaml
     insecure: false
@@ -42,6 +53,12 @@ traefik:
     kubernetesCRD:
       # this is required to configure traefik based on its crds, e.g. also Middlewares
       enabled: true
+
+    kubernetesGateway:
+      enabled: true
+      # Both traefik instances register the same (hard-coded) controllerName, so
+      # each one only picks up GatewayClasses carrying its own label.
+      labelSelector: "custom.gateway/instance=internal"
 
     kubernetesIngress:
       enabled: true
@@ -56,3 +73,15 @@ traefik:
   accessLog:
     enabled: true
     format: json      
+
+# Gateway API CRDs, standard channel only; envoyGateway would add Envoy's own
+# CRDs. The upstream bundle also ships the ValidatingAdmissionPolicy
+# safe-upgrades.gateway.networking.k8s.io, which rejects experimental CRDs on
+# top of standard ones and any Gateway API CRDs older than v1.5.0.
+gateway-crds-helm:
+  crds:
+    gatewayAPI:
+      enabled: true
+      channel: standard
+    envoyGateway:
+      enabled: false
