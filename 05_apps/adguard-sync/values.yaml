@@ -1,5 +1,5 @@
 adguard-sync:
-  ingress:
+  httpRoute:
     subdomain: adguard-sync
 
   image:
