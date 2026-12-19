@@ -12,3 +12,15 @@ gatewayClassName: traefik-internal
 # -- Value of the custom.gateway/instance label on the GatewayClass; must match
 # providers.kubernetesGateway.labelSelector in 02_bootstrap/03_traefik.
 instanceLabel: internal
+
+# -- Traefik dashboards routed through this Gateway, as <host>.<suffix>. Each
+# HTTPRoute lives next to its backend Service (no ReferenceGrant needed); those
+# namespaces are listed in settings.yaml additionalNamespaces. The Services are
+# the instances' extra ClusterIP Services carrying only the traefik port (8080).
+dashboards:
+  - host: traefik
+    namespace: traefik
+    service: traefik-dashboard
+  - host: traefik-external
+    namespace: traefik-external
+    service: traefik-external-dashboard

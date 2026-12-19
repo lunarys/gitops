@@ -6,7 +6,22 @@ traefik:
   deployment: 
     replicas: 2  # todo: remove for autoscale
 
+  # Dashboard and read-only API on the traefik entrypoint (8080), served by
+  # Traefik itself (no IngressRoute, which the other instance would load too).
+  # 8080 stays off the LoadBalancer Service; the extra ClusterIP Service is the
+  # backend of the dashboard HTTPRoute in 05_apps/traefik-internal.
+  api:
+    dashboard: true
+    insecure: true
+
+  ports:
+    traefik:
+      expose:
+        dashboard: true
+
   service:
     type: LoadBalancer
+    additionalServices:
+      dashboard: {}  # ClusterIP, only the traefik port (expose.dashboard)
     annotations:
       lbipam.cilium.io/ips: "10.0.4.201"

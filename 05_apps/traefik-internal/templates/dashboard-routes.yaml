@@ -1,0 +1,25 @@
+{{- $p := include "gw-preset.preset" . | fromYaml }}
+{{- if $p }}
+{{- range .Values.dashboards }}
+---
+# Traefik dashboard (read-only API) of the instance in {{ .namespace }}, only
+# routable through this internal Gateway: the instances keep port 8080 off
+# their LoadBalancer Services and have no route of their own to it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .host }}-dashboard
+  namespace: {{ .namespace }}
+spec:
+  parentRefs:
+    - name: {{ $p.gateway.name }}
+      namespace: {{ $p.gateway.namespace }}
+      sectionName: {{ $p.gateway.sectionName }}
+  hostnames:
+    - {{ printf "%s.%s" .host $p.suffix | quote }}
+  rules:
+    - backendRefs:
+        - name: {{ .service }}
+          port: 8080
+{{- end }}
+{{- end }}
