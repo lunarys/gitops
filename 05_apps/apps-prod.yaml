@@ -20,6 +20,7 @@ enabled:
   - gateway-api-crds  # Gateway API CRDs; before traefik-external/-internal
   - traefik-external
   - traefik-internal  # Gateway API: internal Gateway + wildcard (prod only for now)
+  - netcup-acmeproxy  # DNS-01 proxy for clients outside prod (prod only)
   - cloudnative-pg-operator
   - cloudnative-pg-barman-cloud
   - cloudnative-pg-postgresdb

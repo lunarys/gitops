@@ -1,0 +1,81 @@
+# DNS-01 proxy: clients outside prod (test cluster, LAN hosts) solve ACME
+# challenges through it instead of holding the DNS API key themselves.
+# Clients and their allowed names live in the Bitwarden item (notes), not here.
+netcup-acmeproxy:
+  httpRoute:
+    subdomain: acmeproxy
+
+  image:
+    name: ghcr.io/lunarys/netcup-acmeproxy
+    tag: 0.1.0
+
+  service:
+    targetPort: 8080
+
+  env:
+    LISTEN_ADDR: ":8080"
+    NETCUP_API_KEY_FILE: /run/secrets/acmeproxy/api-key
+    CLIENTS_FILE: /run/secrets/acmeproxy/clients.yaml
+
+  externalsecrets:
+    secrets:
+      netcup-acmeproxy:
+        commonRemoteKey: "40f57102-b005-4eb1-b108-b52600d8feb1"
+        mount:
+          env: false
+        fields:
+          # A netcup REST API key of its own, not the one of
+          # cert-manager-webhook-netcup.
+          api-key:
+            storeRefName: bitwarden-login
+            remoteProperty: password
+          # The clients file (see the netcup-acmeproxy README). Must contain
+          # at least one valid client, otherwise the pod does not start.
+          clients.yaml:
+            storeRefName: bitwarden-notes
+            remoteProperty: ""
+
+  extraConfig:
+    volumeMounts:
+      # Whole secret, no subPath: the proxy re-reads both files, and a subPath
+      # mount would never receive updates.
+      - name: netcup-acmeproxy
+        mountPath: /run/secrets/acmeproxy
+        readOnly: true
+        secretName: netcup-acmeproxy
+
+  podSecurityContextPreset:
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+
+  containerSecurityContextPreset:
+    readOnlyRootFilesystem: true
+
+  livenessProbe:
+    enabled: true
+    http:
+      path: /healthz
+      port: 8080
+
+  readinessProbe:
+    enabled: true
+    http:
+      path: /healthz
+      port: 8080
+
+  networkpolicy:
+    enabled: true
+    preset:
+      ingress:
+        fromIngressController: true  # internal Traefik, via the internal Gateway
+      egress:
+        # Only the netcup API, only HTTPS. A custom rule, because the preset's
+        # toFQDNs shorthand opens all ports.
+        rules:
+          - toFQDNs:
+              - matchName: api.netcup.com
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
