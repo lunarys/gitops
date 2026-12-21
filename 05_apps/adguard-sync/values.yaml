@@ -27,7 +27,7 @@ adguard-sync:
               - 10.0.0.5/32  # cluster external adguard-home instance
             toPorts:
               - ports:
-                  - port: "80"
+                  - port: "443"
                     protocol: TCP
         
   livenessProbe:
@@ -79,7 +79,7 @@ adguard-sync:
         printConfigOnly: false
         continueOnError: true
         origin:
-          url: http://10.0.0.5/
+          url: https://10.0.0.5/
           #webURL: http://islingr.elda/
           #apiPath: # (string) API Path
           autoSetup: false  # could break, depending on how ports are configured
