@@ -11,6 +11,7 @@ traefik:
     replicas: 2
     podLabels:
       custom.network/external-ingress: egress
+      custom.network/external-access: ingress
 
   ingressClass:
     isDefaultClass: false
@@ -21,21 +22,25 @@ traefik:
       expose:
         default: false  # API port not exposed via Service in production
     web:
-      nodePort: 31255
       http:
         middlewares:
           - "traefik-common-rate-limit@kubernetescrd"
           - "traefik-common-crowdsec-bouncer@kubernetescrd"
           - "traefik-common-region-allowlist@kubernetescrd" # deliberately set geoblock after crowdsec to observe what crowdsec is doing
           - "traefik-common-security-headers@kubernetescrd"
+      proxyProtocol:
+        trustedIPs: &trustedIPs  # proxy ip pool
+          - "10.244.1.0/24"
+          - "fd00:244:1::/120"
     websecure:
-      nodePort: 31060
       http:
         middlewares:
           - "traefik-common-rate-limit@kubernetescrd"
           - "traefik-common-crowdsec-bouncer@kubernetescrd"
           - "traefik-common-region-allowlist@kubernetescrd"
           - "traefik-common-security-headers@kubernetescrd"
+      proxyProtocol:
+        trustedIPs: *trustedIPs
 
   service:
     labels:

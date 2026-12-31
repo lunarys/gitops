@@ -10,26 +10,8 @@ networkpolicy:
       fromNamespaces:
         - namespace: traefik  # dashboard, routed by the internal traefik
           ports: [8080]
-      rules:
-        - fromEntities:
-            - world
-          toPorts:
-            - ports:
-                - port: "8000"
-                  protocol: TCP
-                - port: "8443"
-                  protocol: TCP
-        - fromEndpoints:
-            - matchLabels:
-                io.kubernetes.pod.namespace: cert-manager  # certificate issuance: self-check for ACME challenge response
-          toPorts:
-            - ports:
-                - port: '8000'
-                  protocol: TCP
-              rules:
-                http:
-                  - method: GET
-                    path: "^/.well-known/acme-challenge/.*"
+      fromNetworkLabels:
+        - custom.network/external-access
     egress:
       toKubeApi: true
       toNetworkLabels:
