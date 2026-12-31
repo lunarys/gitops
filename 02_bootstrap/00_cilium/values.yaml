@@ -40,8 +40,6 @@ cilium:
 
   operator:
     replicas: 1
-    rollOutPods: true
-  rollOutCiliumPods: false   # don't restart the agents yet
 
   ipv6:
     enabled: true
@@ -57,9 +55,6 @@ cilium:
           ipv6:
             cidrs: ["fd00::/108"]
             maskSize: 120
-
-  extraConfig:
-    enable-cluster-pool-to-multi-pool-migration: "true"
 
   hubble:
     enabled: true
