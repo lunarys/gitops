@@ -1,8 +1,12 @@
 cilium:
   ipam:
     operator:
-      clusterPoolIPv4PodCIDRList: ["10.243.0.0/16"]
-      clusterPoolIPv6PodCIDRList: ["fd00::/108"]
+      autoCreateCiliumPodIPPools:
+        default:
+          ipv4:
+            # ipv4 pool differs from prod for historical reasons...
+            cidrs: ["10.243.0.0/16"]
+            maskSize: 24
 
   hubble:
     ui:
