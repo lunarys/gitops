@@ -45,10 +45,9 @@ traefik:
   service:
     labels:
       custom.network/lb-pool: static
-    annotations:
-      lbipam.cilium.io/ips: "10.0.4.201"
     spec: 
-      allocateLoadBalancerNodePorts: true
+      allocateLoadBalancerNodePorts: false
+      ipFamilyPolicy: PreferDualStack
 
   ingressRoute:
     dashboard:
