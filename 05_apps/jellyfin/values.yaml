@@ -1,8 +1,11 @@
 jellyfin:
-  ingress:
-    host: jellyfin.svc.elda
-    traefik:
-      httpsRedirect: false
+  httpRoutes:
+    internal:
+      subdomain: jellyfin
+      preset: internal
+    external:
+      subdomain: jellyfin
+      preset: external
 
   image:
     name: ghcr.io/jellyfin/jellyfin
@@ -106,5 +109,6 @@ jellyfin:
         fromNetworkLabels:
           - custom.network/jellyfin-tools
           - custom.network/heimdall-integrated
+          - custom.network/external-ingress
       egress:
         toWorld: true  # needs to load metadata
