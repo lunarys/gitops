@@ -28,6 +28,17 @@
                 "$.*.image.{\"depName\": name, \"currentValue\": tag, \"currentDigest\": digest}"
             ],
             datasourceTemplate: "docker"
+        },
+        {
+            // Traefik plugins (`<alias>.experimental.plugins.<name>`). Their
+            // versions are git tags of the module's GitHub repo.
+            customType: "jsonata",
+            fileFormat: "yaml",
+            managerFilePatterns: ["05_apps/traefik-*/values*.yaml"],
+            matchStrings: [
+                "$.*.experimental.plugins.*.{\"depName\": $replace(moduleName, /^github\\.com\\//, \"\"), \"currentValue\": version}"
+            ],
+            datasourceTemplate: "github-tags"
         }
     ],
     "packageRules": [

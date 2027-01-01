@@ -68,6 +68,7 @@ traefik:
     dashboard: false  # enabled in values-test.yaml
     insecure: false
 
+  # if the plugin versions are moved: update the customer manager for renovate 
   experimental:
     plugins:
       crowdsec-bouncer-traefik-plugin:
@@ -75,7 +76,7 @@ traefik:
         version: v1.5.1
       geoblock:
         moduleName: "github.com/PascalMinder/geoblock"
-        version: v0.3.7  # TODO: update mechanism
+        version: v0.3.7
 
   volumes:
     - name: crowdsec-bouncer-key
