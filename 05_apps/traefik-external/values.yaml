@@ -12,6 +12,8 @@ traefik:
     podLabels:
       custom.network/external-ingress: egress
       custom.network/external-access: ingress
+    podAnnotations:
+      ipam.cilium.io/require-pool-match: "true"
 
   ingressClass:
     isDefaultClass: false
