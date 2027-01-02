@@ -1,0 +1,16 @@
+apiVersion: cilium.io/v2alpha1
+kind: CiliumPodIPPool
+metadata:
+  name: traefik-internal-pod-ip-pool
+spec:
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: {{ .Release.Namespace | quote }}
+  ipv4:
+    cidrs:
+      - 10.244.2.0/24
+    maskSize: 28
+  ipv6:
+    cidrs:
+      - fd00:244:2::/120
+    maskSize: 124

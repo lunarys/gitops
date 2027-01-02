@@ -9,6 +9,8 @@ ingress:
 traefik:
   deployment: 
     replicas: 2
+    podAnnotations:
+      ipam.cilium.io/require-pool-match: "true"
 
   ports:
     traefik:
